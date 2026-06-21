@@ -36,10 +36,7 @@ function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-async function slackApi<T>(
-  method: string,
-  params: Record<string, string> = {},
-): Promise<T> {
+async function slackApi<T>(method: string, params: Record<string, string> = {}): Promise<T> {
   const url = new URL(`https://slack.com/api/${method}`);
   for (const [k, v] of Object.entries(params)) {
     url.searchParams.set(k, v);
@@ -69,9 +66,7 @@ async function slackApi<T>(
     return data;
   }
 
-  throw new Error(
-    `Slack API ${method}: rate limited after ${MAX_RETRIES} retries`,
-  );
+  throw new Error(`Slack API ${method}: rate limited after ${MAX_RETRIES} retries`);
 }
 
 console.error("Fetching custom emoji list...");
@@ -94,9 +89,7 @@ lines.push("");
 
 for (const batch of chunks(emojiRows, SQL_BATCH_SIZE)) {
   lines.push("INSERT INTO emoji_images (name, image_url, updated_at) VALUES");
-  const values = batch.map(
-    (e) => `  ('${esc(e.name)}', '${esc(e.imageUrl)}', datetime('now'))`,
-  );
+  const values = batch.map((e) => `  ('${esc(e.name)}', '${esc(e.imageUrl)}', datetime('now'))`);
   lines.push(values.join(",\n"));
   // Upsert without touching is_parrot, which is set out-of-band and would be
   // reset to its default by INSERT OR REPLACE (a DELETE + INSERT).

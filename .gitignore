@@ -34,7 +34,6 @@ logs
 .idea
 
 *.local.*
-!mise.local.toml.example
 backfill.sql
 .backfill-checkpoint
 *.gen.ts

@@ -1,0 +1,84 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "catalyst-api",
+  "main": "./src/server/index.ts",
+  "compatibility_date": "2026-02-12",
+  "compatibility_flags": ["nodejs_compat"],
+  "preview_urls": false,
+  "workers_dev": false,
+  "upload_source_maps": true,
+  "placement": {
+    "mode": "smart",
+  },
+  // Single Worker serves the SPA assets AND the API. Run the Worker first for
+  // /api/* (Slack events, BetterAuth OAuth callbacks, the Hono API) so those
+  // never get captured by the SPA fallback; everything else is a static asset.
+  "assets": {
+    "directory": "./dist/client",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  "routes": [
+    {
+      "pattern": "catalyst.scstem.tech",
+      "custom_domain": true,
+    },
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "invocation_logs": true,
+      "head_sampling_rate": 1,
+    },
+  },
+  "triggers": {
+    // Hourly: refresh Slack-derived roles from channel membership.
+    "crons": ["0 * * * *"],
+  },
+  "vars": {
+    "PRODUCTION": true,
+    "SENTRY_ENVIRONMENT": "production",
+  },
+  "workflows": [
+    {
+      "binding": "BACKFILL_WORKFLOW",
+      "name": "catalyst-backfill-workflow",
+      "class_name": "BackfillChannelWorkflow",
+    },
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "catalyst-db",
+      "database_id": "d2f4ce25-1b02-4e5e-9662-f925e871d0da",
+    },
+  ],
+  "env": {
+    "staging": {
+      "routes": [
+        {
+          "pattern": "staging.catalyst.scstem.tech",
+          "custom_domain": true,
+        },
+      ],
+      "vars": {
+        "PRODUCTION": false,
+        "SENTRY_ENVIRONMENT": "staging",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "catalyst-db-staging",
+          "database_id": "b615c2e8-4a44-400b-b2c7-c34aa7292a21",
+        },
+      ],
+      "workflows": [
+        {
+          "binding": "BACKFILL_WORKFLOW",
+          "name": "catalyst-backfill-workflow-staging",
+          "class_name": "BackfillChannelWorkflow",
+        },
+      ],
+    },
+  },
+}

@@ -1,23 +1,33 @@
 {
-  "editor.defaultFormatter": "biomejs.biome",
+  // Format on save with oxfmt (handles import + tailwind class sorting via
+  // .oxfmtrc.json), and apply oxlint autofixes first. oxc auto-discovers the root
+  // .oxfmtrc.json / .oxlintrc.json, lints on type, and enables its formatter by
+  // default — so none of those need to be set explicitly.
   "editor.formatOnSave": true,
   "editor.codeActionsOnSave": {
-    "source.fixAll.biome": "explicit"
+    "source.fixAll.oxc": "always"
   },
+  "[javascript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[javascriptreact]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[typescript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[typescriptreact]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+
+  // Use the workspace TypeScript (6.x), not VS Code's bundled version.
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  // Prefer the @/@server/@shared aliases over relative specifiers in imports.
   "typescript.preferences.importModuleSpecifier": "non-relative",
-  "editor.tabSize": 2,
-  "typescript.tsdk": "./node_modules/typescript/lib",
+
+  // Tailwind v4 IntelliSense in CSS + the cva/cx/cn helpers.
+  "files.associations": { "*.css": "tailwindcss" },
+  "tailwindCSS.experimental.classRegex": [
+    ["cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"],
+    ["cx\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"],
+    ["cn\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"]
+  ],
+
+  // Hide generated/build files from the explorer + search.
   "files.exclude": {
-    "**/routeTree.gen.ts": true,
-    "**/*.tsbuildinfo": true,
-    "**/.tanstack": true
-  },
-  "files.readonlyInclude": {
-    "**/routeTree.gen.ts": true,
-    "**/*.tsbuildinfo": true,
-    "**/.tanstack": true
-  },
-  "files.watcherExclude": {
     "**/routeTree.gen.ts": true,
     "**/*.tsbuildinfo": true,
     "**/.tanstack": true
@@ -26,9 +36,5 @@
     "**/routeTree.gen.ts": true,
     "**/*.tsbuildinfo": true,
     "**/.tanstack": true
-  },
-  "[markdown]": {
-    "editor.defaultFormatter": "yzhang.markdown-all-in-one",
-    "editor.formatOnSave": true
   }
 }

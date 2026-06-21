@@ -5,43 +5,54 @@ description: Add and customize shadcn/ui components in the web package. Load bef
 
 # shadcn/ui in Catalyst
 
+This is a single pnpm package. The client (and its UI) lives under
+`src/client/`; shadcn components land in `src/client/components/ui/`.
+
 ## Adding Components
 
-Always run from the **`packages/web`** directory:
+Run from the **repo root** (the root `components.json` configures the paths):
 
 ```bash
-cd packages/web && bunx shadcn@latest add <component-name>
+pnpm dlx shadcn@latest add <component-name>
 ```
 
 Examples:
+
 ```bash
-cd packages/web && bunx shadcn@latest add dialog
-cd packages/web && bunx shadcn@latest add dropdown-menu
-cd packages/web && bunx shadcn@latest add table
-cd packages/web && bunx shadcn@latest add skeleton
+pnpm dlx shadcn@latest add dialog
+pnpm dlx shadcn@latest add dropdown-menu
+pnpm dlx shadcn@latest add table
+pnpm dlx shadcn@latest add skeleton
 ```
 
 Add multiple at once:
+
 ```bash
-cd packages/web && bunx shadcn@latest add dialog dropdown-menu table
+pnpm dlx shadcn@latest add dialog dropdown-menu table
 ```
+
+> Use `pnpm`/`pnpm dlx` — never `npm`/`npx`/`bun`. The repo has a
+> `minimumReleaseAge` (~7 day) age-gate on installs; never disable it.
 
 ## Project Configuration
 
-The `components.json` config maps paths using the `@/` alias:
+The root `components.json` maps paths using the `@/` alias (which resolves to
+`src/client/*`):
 
-| Alias | Path | Purpose |
-|-------|------|---------|
-| `@/components/ui` | `src/components/ui/` | UI primitives (shadcn output) |
-| `@/components` | `src/components/` | Feature components |
-| `@/lib` | `src/lib/` | Utilities |
-| `@/hooks` | `src/hooks/` | Custom hooks |
+| Alias             | Path                        | Purpose                       |
+| ----------------- | --------------------------- | ----------------------------- |
+| `@/components/ui` | `src/client/components/ui/` | UI primitives (shadcn output) |
+| `@/components`    | `src/client/components/`    | Feature components            |
+| `@/lib`           | `src/client/lib/`           | Utilities (`@/lib/utils`)     |
+| `@/hooks`         | `src/client/hooks/`         | Custom hooks                  |
 
-Settings: **new-york** style, **lucide** icons, **no RSC**, CSS variables enabled.
+Settings: **new-york** style, **lucide** icons, **no RSC**, CSS variables
+enabled, CSS entry `src/client/styles/index.css`.
 
 ## Currently Installed Components
 
-Check `packages/web/src/components/ui/` for the current list. Each file corresponds to one shadcn component.
+Check `src/client/components/ui/` for the current list. Each file corresponds to
+one shadcn component.
 
 ## Using Components
 
@@ -52,7 +63,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 ## Theme & Styling
 
-This project uses a **neobrutalist** theme with Tailwind v4. Key design tokens from `src/index.css`:
+This project uses a **neobrutalist** theme with Tailwind v4. Key design tokens
+live in `src/client/styles/index.css`:
 
 - **Colors:** oklch color space. Main accent is `--main` (yellow), dark background.
 - **Borders:** Bold, black borders (`--border`)
@@ -61,6 +73,7 @@ This project uses a **neobrutalist** theme with Tailwind v4. Key design tokens f
 - **Fonts:** Sora (sans), Inconsolata (mono)
 
 When customizing shadcn components, maintain the neobrutalist visual style:
+
 - Use hard shadows instead of subtle ones
 - Keep borders visible and bold
 - Use high-contrast color combinations
@@ -68,10 +81,14 @@ When customizing shadcn components, maintain the neobrutalist visual style:
 
 ## Customizing Components
 
-shadcn components are copied into `src/components/ui/` — they're your code. Edit them directly. Do not override via wrapper components.
+shadcn components are copied into `src/client/components/ui/` — they're your code.
+Edit them directly. Do not override via wrapper components.
 
-After adding a new component, run `bun run check` to ensure formatting is consistent.
+After adding a new component, run `mise run fmt` (oxfmt) and `mise run lint`
+(oxlint) — or just `mise run verify` — so formatting stays consistent. The editor
+also formats via the oxc VS Code extension.
 
 ## Dependencies
 
-shadcn components may add Radix UI packages. These are managed automatically by the CLI. See `packages/web/package.json` for the current list.
+shadcn components may add Radix UI packages. The CLI manages these
+automatically (via pnpm). See the root `package.json` for the current list.

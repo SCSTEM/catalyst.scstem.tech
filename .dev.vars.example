@@ -1,0 +1,35 @@
+# Local dev environment — copy to `.dev.vars` (gitignored) and fill in.
+#
+# `.dev.vars` is the single source of local env vars:
+#   • the @cloudflare/vite-plugin loads it into the Worker's `env` in dev
+#   • mise imports it (mise.toml `[env]._.file`) so tasks (wrangler, vite build)
+#     also see these vars in the process env
+# In staging/prod, Worker secrets are set with `wrangler secret put <NAME>`; the
+# CLI/build vars come from your shell/CI. Non-secret config (PRODUCTION,
+# SENTRY_ENVIRONMENT) lives in wrangler.jsonc `vars`. See docs/DEPLOY.md.
+
+# ── Worker secrets (Better Auth + Slack) ──────────────────────────────────────
+# Session signing secret (>=32 chars). Generate: openssl rand -base64 32
+BETTER_AUTH_SECRET=
+# Public base URL of the app. Dev: http://localhost:5173
+BETTER_AUTH_URL=http://localhost:5173
+# Slack "Sign in with Slack" OAuth app. Redirect URL (dev):
+#   http://localhost:5173/api/auth/callback/slack
+SLACK_CLIENT_ID=
+SLACK_CLIENT_SECRET=
+# Slack bot token (xoxb-…) + signing secret — events, backfill, channel/role sync.
+# Bot scopes: conversations.members, users:read, users:read.email
+SLACK_BOT_TOKEN=
+SLACK_SIGNING_SECRET=
+# Worker error reporting (optional locally; events tagged environment=development).
+SENTRY_DSN=
+
+# ── Deploy / build (consumed by mise-run tasks via the process env) ────────────
+# Wrangler auth for deploys + remote D1. Token perms: Workers Scripts:Edit, D1:Edit.
+# https://dash.cloudflare.com/profile/api-tokens
+CLOUDFLARE_API_TOKEN=
+# Client (SPA) Sentry DSN — Vite exposes VITE_* from the process env at build time.
+VITE_SENTRY_DSN=
+# Sentry source-map upload during `vite build` (optional).
+SENTRY_ORG=
+SENTRY_AUTH_TOKEN=

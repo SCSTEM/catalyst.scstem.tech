@@ -1,0 +1,46 @@
+import { createRootRoute, HeadContent, Outlet, useRouter } from "@tanstack/react-router";
+import { lazy, useEffect } from "react";
+
+import { onSessionExpired } from "@/lib/api";
+
+const DevTools = import.meta.env.PROD ? () => null : lazy(() => import("@/components/DevTools"));
+
+export const Route = createRootRoute({
+  head: () => ({
+    meta: [
+      { title: "Catalyst" },
+      {
+        name: "description",
+        content: "Slack bot (and more) that gets the whole team moving!",
+      },
+    ],
+  }),
+  component: RootLayout,
+  notFoundComponent: NotFound,
+});
+
+function RootLayout() {
+  const router = useRouter();
+
+  useEffect(() => {
+    return onSessionExpired(() => {
+      router.navigate({ to: "/login" });
+    });
+  }, [router]);
+
+  return (
+    <>
+      <HeadContent />
+      <Outlet />
+      <DevTools />
+    </>
+  );
+}
+
+function NotFound() {
+  return (
+    <div className="flex min-h-dvh items-center justify-center">
+      <p className="text-muted-foreground">Page not found</p>
+    </div>
+  );
+}

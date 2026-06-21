@@ -1,161 +1,152 @@
 # Catalyst
 
-Slack emoji reaction leaderboard.
+Slack emoji reaction leaderboard for an FRC robotics team — with Slack sign-in
+and team roles.
 
-Built as a Bun workspaces monorepo:
+A **single pnpm package** deployed as **one Cloudflare Worker** (via
+`@cloudflare/vite-plugin`) that serves both the React SPA and the Hono API from
+the same origin:
 
-| Package           | Description                                | Deployed to                  |
-| ----------------- | ------------------------------------------ | ---------------------------- |
-| `packages/worker` | Hono API + Slack event handler (CF Worker) | `catalyst.scstem.tech/api/*` |
-| `packages/web`    | React frontend (CF Pages)                  | `catalyst.scstem.tech`       |
+| Directory     | What it is                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| `src/server/` | Hono API + Slack events + BetterAuth + D1 (Worker entry `index.ts`, app `app.ts`, routes in `routes/`) |
+| `src/client/` | React 19 + Vite SPA — TanStack Router (file routes) + TanStack Query                                   |
+| `src/shared/` | Zod schemas + role helpers (browser-safe, imported by both sides)                                      |
+| `migrations/` | Drizzle-generated D1 migrations                                                                        |
 
-**Stack:** Cloudflare Workers + D1, Hono, `slack-cloudflare-workers`, React 19, TanStack Router + Query, TailwindCSS v4
+**Stack:** Cloudflare Workers + D1, Hono (type-safe RPC via `hono/client`),
+`slack-cloudflare-workers`, BetterAuth (Slack OAuth), React 19, TanStack
+Router + Query, Tailwind CSS v4 + shadcn/ui. Tooling is **oxlint + oxfmt**;
+tasks run through **mise**; package manager is **pnpm**.
+
+## How it works
+
+- **Auth:** Sign in with Slack OAuth (BetterAuth). A logged-in BetterAuth user is
+  bridged to a `users` row via their Slack `U…` id.
+- **Roles:** five tiers — `lead_mentor` (admin), `mentor`, `lead_student`,
+  `student`, `parent`. The effective role is `role_override ?? slack_role ??
+"student"`. `slack_role` is derived from Slack channel membership (mentors /
+  parents / lead-students channels, configured at `/admin`) and refreshed on
+  login + hourly via a cron trigger. `lead_mentor` is override-only.
+- **Reactions:** Slack `reaction_added` / `reaction_removed` events are written
+  to D1 (with pre-aggregated tables kept in sync), and surfaced as leaderboards
+  at `/reactions/{emojis,users,trends,parrots}`.
 
 ## Prerequisites
 
-- [Bun](https://bun.sh) (v1.3+)
-- [mise](https://mise.jdx.dev/) — task runner and env loader
-- A [Cloudflare](https://dash.cloudflare.com) account
+- [mise](https://mise.jdx.dev/) — task runner + tool/env manager (provisions Node + pnpm)
+- A [Cloudflare](https://dash.cloudflare.com) account (for deploys / remote D1)
 - A [Slack](https://api.slack.com/apps) workspace you can create apps in
 
 ## Quick start (local dev)
 
 ```bash
-# 1. Install dependencies
-bun install
+# 1. Install tools (Node, pnpm) and dependencies
+mise install
+mise run install        # or: pnpm install
 
-# 2. Create your local secrets file
-cp mise.local.toml.example mise.local.toml
+# 2. Create your local env file (see "Secrets" below)
+cp .dev.vars.example .dev.vars
 
-# 3. Create + migrate the local D1 database
-mise run db:migrate
-
-# 4. Run the worker + web dev servers
+# 3. Apply local D1 migrations + run the dev server (SPA + API on :5173)
 mise run dev
-
-# 5. Open the site. The AccessGate takes password **`000000`** by default.
 ```
 
-The UI will look empty until you've imported some Slack data — see [Backfill historical data](#backfill-historical-data) below.
+`mise run dev` applies local D1 migrations and starts Vite (the single Worker
+serves the SPA and API together). The UI is empty until there's data — sign in,
+then [backfill](#backfill-historical-data) or [pull remote data](#pull-remote-data-into-local-d1).
 
-## Environment variables
+## Common commands
 
-| Variable                  | Why                                                        | Default                                 |
-| ------------------------- | ---------------------------------------------------------- | --------------------------------------- |
-| `SITE_PASSWORD`           | AccessGate password prompt                                 | `000000` (in `mise.toml`)               |
-| `TURNSTILE_SECRET_KEY`    | Validates captcha token server-side                        | CF test secret (in `mise.toml`)         |
-| `VITE_TURNSTILE_SITE_KEY` | Frontend captcha widget                                    | Frontend falls back to CF test site key |
-| `SLACK_BOT_TOKEN`         | Backfill script, `/api/slack/events`, `/backfill` workflow | —                                       |
-| `SLACK_SIGNING_SECRET`    | `/api/slack/events` signature verification                 | —                                       |
-| `CLOUDFLARE_API_TOKEN`    | `mise run deploy:*` and remote `db:migrate`/`backfill`     | —                                       |
+Run `mise tasks` for the full list. The essentials:
 
-## Set up a Slack app
+| Task                                       | What it does                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------- |
+| `mise run dev`                             | Local D1 migrate + Vite dev server (`:5173`)                                    |
+| `mise run build`                           | Type-check + build the Worker + SPA bundle                                      |
+| `mise run verify`                          | `typecheck` + `lint` (oxlint) + `fmt:check` (oxfmt)                             |
+| `mise run typecheck` / `lint` / `fmt`      | Individual checks (oxfmt formats; the oxc VS Code extension formats in-editor)  |
+| `mise run db:generate`                     | Generate a Drizzle migration from `src/server/db/schema.ts`                     |
+| `mise run db:migrate:{local,staging,prod}` | Apply migrations to a D1 database                                               |
+| `mise run db:pull [staging\|prod]`         | Pull remote D1 data into local D1                                               |
+| `mise run auth:generate`                   | Regenerate `src/server/db/auth-schema.ts` (BetterAuth tables — never hand-edit) |
+| `mise run cf-typegen`                      | Regenerate the `Env` type from `wrangler.jsonc`                                 |
+| `mise run backfill [local\|staging\|prod]` | Backfill historical Slack reactions                                             |
+| `mise run deploy` / `deploy:prod`          | Deploy to staging / production                                                  |
 
-Skip this section if you're only doing frontend or read-API work — the AccessGate, charts, and rankings all work without Slack once you've got data in D1.
+> Always use `pnpm` / `pnpm exec` — never `npm`/`npx`/`bun`. There's a
+> `minimumReleaseAge` (~7 day) age-gate on installs; never disable it.
 
-1. Go to [api.slack.com/apps](https://api.slack.com/apps) → **Create New App** → **From scratch**
-2. Name it whatever you want and pick your workspace
+## Secrets
 
-### Bot token scopes
+Non-secret config lives in `wrangler.jsonc` (`vars`). Secrets are set per
+environment with `wrangler secret put` and, **for local dev, in `.dev.vars`**
+(gitignored) at the repo root:
 
-Under **OAuth & Permissions**, add these **Bot Token Scopes**:
+| Secret                                    | Why                                        |
+| ----------------------------------------- | ------------------------------------------ |
+| `BETTER_AUTH_SECRET`                      | Session signing key for BetterAuth         |
+| `BETTER_AUTH_URL`                         | Public base URL of the env                 |
+| `SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET` | Slack OAuth ("Sign in with Slack")         |
+| `SLACK_BOT_TOKEN`                         | Bot token for events, backfill, role sync  |
+| `SLACK_SIGNING_SECRET`                    | `/api/slack/events` signature verification |
+| `SENTRY_DSN`                              | Worker error reporting (optional locally)  |
 
-| Scope              | Used for                                                |
-| ------------------ | ------------------------------------------------------- |
-| `reactions:read`   | Receiving reaction events                               |
-| `chat:write`       | Bot messages (backfill status, slash command responses) |
-| `commands`         | Slash commands (`/catalyst`, `/backfill`)               |
-| `channels:history` | Backfill: reading message history                       |
-| `groups:history`   | Backfill: private channel history                       |
-| `channels:read`    | Backfill: listing channels                              |
-| `groups:read`      | Backfill: listing private channels                      |
-| `users:read`       | Fetching user profiles (display names + avatars)        |
-| `emoji:read`       | Fetching custom emoji images                            |
+`.dev.vars` also holds the deploy/build vars (`CLOUDFLARE_API_TOKEN` for remote
+deploys/D1, `VITE_SENTRY_DSN`, `SENTRY_ORG` / `SENTRY_AUTH_TOKEN`). mise imports
+the whole file (`mise.toml` `[env]._.file`) so tasks see them in the process env
+too — mise config itself holds only tasks, tools, and checked-in vars. See
+`.dev.vars.example`.
 
-### Event subscriptions
+## Slack app setup
 
-Under **Event Subscriptions**:
+You need a Slack app configured for both **Sign in with Slack** (OAuth login)
+and the **bot** (events). Full step-by-step (redirect URLs, scopes, slash
+commands) is in **[docs/DEPLOY.md](./docs/DEPLOY.md)**. In short:
 
-1. Toggle **Enable Events** on
-2. Set the **Request URL** to your deployed worker (e.g. `https://catalyst.scstem.tech/api/slack/events`)
-3. Subscribe to bot events: `reaction_added`, `reaction_removed`
-
-### Slash commands
-
-Create two commands, both pointing at `/api/slack/events`:
-
-| Command     | Description                               |
-| ----------- | ----------------------------------------- |
-| `/catalyst` | Ping the Catalyst bot                     |
-| `/backfill` | Backfill emoji reactions for this channel |
-
-The shared endpoint is fine — the `slack-cloudflare-workers` SDK dispatches by payload type.
-
-### Install + grab credentials
-
-- **OAuth & Permissions** → **Install to Workspace** → copy the **Bot User OAuth Token** (`xoxb-…`)
-- **Basic Information** → **App Credentials** → copy the **Signing Secret**
-
-Put both in `mise.local.toml` as `SLACK_BOT_TOKEN` and `SLACK_SIGNING_SECRET`.
+- Enable **Sign in with Slack** with redirect URL `…/api/auth/callback/slack`
+  for each environment → `SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET`.
+- Enable **Event Subscriptions** at `…/api/slack/events` (`reaction_added`,
+  `reaction_removed`, `emoji_changed`, `message`).
+- Bot scopes include `conversations.members` + `users.info` (role sync), plus
+  reactions/emoji/history scopes → `SLACK_BOT_TOKEN`.
+- The bot must be invited to any channel you want to track or backfill.
 
 ## Backfill historical data
 
-The backfill task pulls all existing reactions from Slack into D1 and rebuilds the aggregate tables.
-
 ```bash
-mise run backfill              # local D1 (default)
-mise run backfill staging      # remote: staging D1
-mise run backfill prod         # remote: production D1
+mise run backfill           # local D1 (default)
+mise run backfill staging   # staging D1
+mise run backfill prod      # production D1 (confirmation)
 ```
 
-Requires `SLACK_BOT_TOKEN` in `mise.local.toml`. Remote targets also need `CLOUDFLARE_API_TOKEN` and a clean git working directory.
-
-Optional cutoff: `BACKFILL_SINCE=2025-01-01 mise run backfill` (ISO date).
-
-> The bot must be invited to any channels you want to backfill (`/invite @YourBotName`).
-
-For on-demand single-channel backfills, use the `/backfill` slash command inside Slack — it triggers a Cloudflare Workflow that pages through the channel's history with automatic retries.
+Requires `SLACK_BOT_TOKEN`; remote targets also need `CLOUDFLARE_API_TOKEN` and a
+clean git tree. For on-demand single-channel backfills from inside Slack, use the
+`/backfill` slash command — it triggers a Cloudflare Workflow with automatic
+retries.
 
 ## Pull remote data into local D1
 
-To work against real data locally, pull a snapshot of a remote D1 into your local one:
-
 ```bash
-mise run db:pull               # from staging (default)
-mise run db:pull prod          # from production (requires confirmation)
+mise run db:pull            # from staging (default)
+mise run db:pull prod       # from production (confirmation)
 ```
 
-This wipes the local D1 state, imports the remote dump (schema + data), then re-applies migrations so any unreleased schema changes are reapplied on top. Requires `CLOUDFLARE_API_TOKEN`.
+Wipes local D1, imports the remote dump (schema + data), then re-applies
+migrations so unreleased schema changes layer on top. Requires
+`CLOUDFLARE_API_TOKEN`.
+
+## Type-safe API
+
+`src/server/app.ts` exports `ApiType`; the client builds `apiClient =
+hc<ApiType>("/")` (cookie auth) in `src/client/lib/api.ts`. TanStack Query hooks
+in `src/client/hooks/queries.ts` call `apiClient.api.*` with end-to-end inferred
+types — no codegen. The client may only `import type` from the server (an oxlint
+boundary enforces this).
 
 ## Deploying
 
-See **[DEPLOY.md](./DEPLOY.md)** for:
-
-- First-time Cloudflare setup (D1 databases, Pages project, production secrets, environment variables)
-- Day-to-day deploy commands and safety guardrails
-- Infrastructure overview
-
-Production secrets are managed via `wrangler secret put` — separately from your local `mise.local.toml`.
-
-## Architecture
-
-```
-┌──────────────────┐     POST /api/slack/events  ┌─────────────────────┐
-│   Slack Events   │ ──────────────────────────► │  slack-cloudflare-  │
-│   API            │                             │  workers SDK        │
-└──────────────────┘                             │  (sig verification, │
-                                                 │   challenge, parse) │
-                                                 └────────┬────────────┘
-                                                          │
-                                                          ▼
-                                                 ┌─────────────────────┐
-                                                 │  addReaction() /    │
-                                                 │  removeReaction()   │
-                                                 │  → D1 batch write   │
-                                                 └─────────────────────┘
-
-┌──────────────────┐     GET /api/*              ┌─────────────────────┐
-│   React frontend │ ──────────────────────────► │  Hono app           │
-│   (hono/client)  │ ◄────────────────────────── │  → Drizzle → D1     │
-└──────────────────┘     JSON (type-safe RPC)    └─────────────────────┘
-```
+See **[docs/DEPLOY.md](./docs/DEPLOY.md)** for first-time Cloudflare setup (D1 databases,
+secrets, custom domains, Slack app, seeding the first `lead_mentor`) and the
+day-to-day deploy commands. Production secrets are managed via `wrangler secret
+put`, separately from local `.dev.vars`.

@@ -2,11 +2,14 @@
   "permissions": {
     "allow": [
       "WebSearch",
-      "Bash(bun run typecheck:*)",
-      "Bash(bun run build:*)",
-      "Bash(bun run check:*)",
-      "Bash(bun run test:*)",
-      "Bash(bun run db:migrate:local:*)"
+      "Bash(mise run typecheck:*)",
+      "Bash(mise run lint:*)",
+      "Bash(mise run fmt:check:*)",
+      "Bash(mise run verify:*)",
+      "Bash(mise run db:migrate:local:*)",
+      "Bash(pnpm exec tsc:*)",
+      "Bash(pnpm exec oxlint:*)",
+      "Bash(pnpm exec oxfmt:*)"
     ]
   },
   "hooks": {
@@ -16,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun run check && bun run typecheck"
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit.sh\""
           }
         ]
       }

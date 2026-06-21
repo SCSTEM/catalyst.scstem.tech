@@ -7,881 +7,291 @@ description: Cloudflare Workers CLI for deploying, developing, and managing Work
 
 Deploy, develop, and manage Cloudflare Workers and associated resources.
 
-## FIRST: Verify Wrangler Installation
+> **In this project:** use `pnpm exec wrangler ...` (never `npm`/`npx`/`bun`).
+> Most day-to-day operations are wrapped as `mise` tasks (`mise tasks` lists
+> them) — prefer those, and only drop to raw `pnpm exec wrangler` for one-offs.
+
+## This Project's Setup
+
+- **Single Worker** (`@cloudflare/vite-plugin`) serves the SPA assets **and** the
+  API. There is **no Cloudflare Pages** project.
+- Config is the **root `wrangler.jsonc`**: `main: ./src/server/index.ts`, an
+  `assets` block (`directory: ./dist/client`, `not_found_handling:
+single-page-application`, `run_worker_first: ["/api/*"]`), `routes` with
+  `custom_domain: true` for `catalyst.scstem.tech` (+ `env.staging` for
+  `staging.catalyst.scstem.tech`), `triggers.crons: ["0 * * * *"]`, the `DB`
+  D1 binding (`catalyst-db` / `catalyst-db-staging`), and the
+  `BACKFILL_WORKFLOW` workflow.
+- **Three environments:** local (default), `staging`, and prod (the top-level /
+  default config).
+
+### Project task cheatsheet (prefer these)
+
+| Task                       | mise command                  | Raw equivalent                                                     |
+| -------------------------- | ----------------------------- | ------------------------------------------------------------------ |
+| Dev server (SPA + API)     | `mise run dev`                | `pnpm exec vite` (after local migrate)                             |
+| Build                      | `mise run build`              | `pnpm exec vite build`                                             |
+| Generate `Env` types       | `mise run cf-typegen`         | `pnpm exec wrangler types`                                         |
+| Apply migrations (local)   | `mise run db:migrate:local`   | `pnpm exec wrangler d1 migrations apply DB --local`                |
+| Apply migrations (staging) | `mise run db:migrate:staging` | `pnpm exec wrangler d1 migrations apply DB --remote --env staging` |
+| Apply migrations (prod)    | `mise run db:migrate:prod`    | `pnpm exec wrangler d1 migrations apply DB --remote`               |
+| Generate a migration       | `mise run db:generate`        | `pnpm exec drizzle-kit generate`                                   |
+| Deploy (staging)           | `mise run deploy`             | migrate + build + `pnpm exec wrangler deploy --env staging`        |
+| Deploy (prod)              | `mise run deploy:prod`        | migrate + build + `pnpm exec wrangler deploy`                      |
+
+> After editing `wrangler.jsonc`, run `mise run cf-typegen` to refresh
+> `worker-configuration.d.ts` (the `Env` type).
+
+## Verify Installation
 
 ```bash
-wrangler --version  # Requires v4.x+
-```
-
-If not installed:
-```bash
-npm install -D wrangler@latest
+pnpm exec wrangler --version  # Requires v4.x+
 ```
 
 ## Key Guidelines
 
 - **Use `wrangler.jsonc`**: Prefer JSON config over TOML. Newer features are JSON-only.
-- **Set `compatibility_date`**: Use a recent date (within 30 days). Check https://developers.cloudflare.com/workers/configuration/compatibility-dates/
-- **Generate types after config changes**: Run `wrangler types` to update TypeScript bindings.
+- **Set `compatibility_date`**: Use a recent date. Check https://developers.cloudflare.com/workers/configuration/compatibility-dates/
+- **Generate types after config changes**: `mise run cf-typegen` (`pnpm exec wrangler types`).
 - **Local dev defaults to local storage**: Bindings use local simulation unless `remote: true`.
-- **Validate config before deploy**: Run `wrangler check` to catch errors early.
-- **Use environments for staging/prod**: Define `env.staging` and `env.production` in config.
-
-## Quick Start: New Worker
-
-```bash
-# Initialize new project
-npx wrangler init my-worker
-
-# Or with a framework
-npx create-cloudflare@latest my-app
-```
+- **Use environments for staging/prod**: `env.staging` is defined; prod is the top-level config.
 
 ## Quick Reference: Core Commands
 
-| Task | Command |
-|------|---------|
-| Start local dev server | `wrangler dev` |
-| Deploy to Cloudflare | `wrangler deploy` |
-| Deploy dry run | `wrangler deploy --dry-run` |
-| Generate TypeScript types | `wrangler types` |
-| Validate configuration | `wrangler check` |
-| View live logs | `wrangler tail` |
-| Delete Worker | `wrangler delete` |
-| Auth status | `wrangler whoami` |
+| Task                      | Command                                                                  |
+| ------------------------- | ------------------------------------------------------------------------ |
+| Start local dev server    | `pnpm exec wrangler dev` (project uses `mise run dev` via Vite)          |
+| Deploy to Cloudflare      | `pnpm exec wrangler deploy` (project: `mise run deploy` / `deploy:prod`) |
+| Deploy dry run            | `pnpm exec wrangler deploy --dry-run`                                    |
+| Generate TypeScript types | `pnpm exec wrangler types` (`mise run cf-typegen`)                       |
+| View live logs            | `pnpm exec wrangler tail`                                                |
+| Auth status               | `pnpm exec wrangler whoami`                                              |
 
 ---
 
 ## Configuration (wrangler.jsonc)
 
-### Minimal Config
+This project's config is JSONC. A trimmed example of the shape it uses:
 
 ```jsonc
 {
-  "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "my-worker",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-01-01"
-}
-```
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "catalyst-api",
+  "main": "./src/server/index.ts",
+  "compatibility_date": "2026-02-12",
+  "compatibility_flags": ["nodejs_compat"],
 
-### Full Config with Bindings
-
-```jsonc
-{
-  "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "my-worker",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-01-01",
-  "compatibility_flags": ["nodejs_compat_v2"],
-
-  // Environment variables
-  "vars": {
-    "ENVIRONMENT": "production"
+  // Single Worker: serve SPA assets, but run the Worker first for /api/*.
+  "assets": {
+    "directory": "./dist/client",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
   },
 
-  // KV Namespace
-  "kv_namespaces": [
-    { "binding": "KV", "id": "<KV_NAMESPACE_ID>" }
+  // Custom domain (no workers.dev). env.staging overrides this.
+  "routes": [{ "pattern": "catalyst.scstem.tech", "custom_domain": true }],
+
+  "triggers": { "crons": ["0 * * * *"] }, // hourly role sync
+
+  "d1_databases": [{ "binding": "DB", "database_name": "catalyst-db", "database_id": "<ID>" }],
+
+  "workflows": [
+    {
+      "binding": "BACKFILL_WORKFLOW",
+      "name": "catalyst-backfill-workflow",
+      "class_name": "BackfillChannelWorkflow",
+    },
   ],
 
-  // R2 Bucket
-  "r2_buckets": [
-    { "binding": "BUCKET", "bucket_name": "my-bucket" }
-  ],
-
-  // D1 Database
-  "d1_databases": [
-    { "binding": "DB", "database_name": "my-db", "database_id": "<DB_ID>" }
-  ],
-
-  // Workers AI (always remote)
-  "ai": { "binding": "AI" },
-
-  // Vectorize
-  "vectorize": [
-    { "binding": "VECTOR_INDEX", "index_name": "my-index" }
-  ],
-
-  // Hyperdrive
-  "hyperdrive": [
-    { "binding": "HYPERDRIVE", "id": "<HYPERDRIVE_ID>" }
-  ],
-
-  // Durable Objects
-  "durable_objects": {
-    "bindings": [
-      { "name": "COUNTER", "class_name": "Counter" }
-    ]
-  },
-
-  // Cron triggers
-  "triggers": {
-    "crons": ["0 * * * *"]
-  },
-
-  // Environments
   "env": {
     "staging": {
-      "name": "my-worker-staging",
-      "vars": { "ENVIRONMENT": "staging" }
-    }
-  }
+      "routes": [{ "pattern": "staging.catalyst.scstem.tech", "custom_domain": true }],
+      "d1_databases": [
+        { "binding": "DB", "database_name": "catalyst-db-staging", "database_id": "<ID>" },
+      ],
+      "workflows": [
+        /* ...staging workflow... */
+      ],
+    },
+  },
 }
 ```
 
 ### Generate Types from Config
 
 ```bash
-# Generate worker-configuration.d.ts
-wrangler types
-
-# Custom output path
-wrangler types ./src/env.d.ts
-
-# Check types are up to date (CI)
-wrangler types --check
+mise run cf-typegen          # → worker-configuration.d.ts (the Env type)
+# or: pnpm exec wrangler types
 ```
 
 ---
 
 ## Local Development
 
-### Start Dev Server
+The project runs the Worker through Vite (`mise run dev`), which serves the SPA
+and API together on `http://localhost:5173`. Raw wrangler equivalents:
 
 ```bash
 # Local mode (default) - uses local storage simulation
-wrangler dev
+pnpm exec wrangler dev
 
-# With specific environment
-wrangler dev --env staging
+# With a specific environment
+pnpm exec wrangler dev --env staging
 
-# Force local-only (disable remote bindings)
-wrangler dev --local
-
-# Remote mode - runs on Cloudflare edge (legacy)
-wrangler dev --remote
-
-# Custom port
-wrangler dev --port 8787
-
-# Live reload for HTML changes
-wrangler dev --live-reload
-
-# Test scheduled/cron handlers
-wrangler dev --test-scheduled
+# Test scheduled/cron handlers (the hourly role sync)
+pnpm exec wrangler dev --test-scheduled
 # Then visit: http://localhost:8787/__scheduled
 ```
 
-### Remote Bindings for Local Dev
-
-Use `remote: true` in binding config to connect to real resources while running locally:
-
-```jsonc
-{
-  "r2_buckets": [
-    { "binding": "BUCKET", "bucket_name": "my-bucket", "remote": true }
-  ],
-  "ai": { "binding": "AI", "remote": true },
-  "vectorize": [
-    { "binding": "INDEX", "index_name": "my-index", "remote": true }
-  ]
-}
-```
-
-**Recommended remote bindings**: AI (required), Vectorize, Browser Rendering, mTLS, Images.
-
 ### Local Secrets
 
-Create `.dev.vars` for local development secrets:
+Create `.dev.vars` (gitignored) for local secrets — see the `wrangler secret`
+list in DEPLOY.md (`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `SLACK_CLIENT_ID`,
+`SLACK_CLIENT_SECRET`, `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `SENTRY_DSN`).
+Non-secret config goes in `wrangler.jsonc` `vars`.
 
 ```
-API_KEY=local-dev-key
-DATABASE_URL=postgres://localhost:5432/dev
+BETTER_AUTH_SECRET=local-dev-secret
+SLACK_BOT_TOKEN=xoxb-...
 ```
 
 ---
 
 ## Deployment
 
-### Deploy Worker
+Prefer the mise tasks (`mise run deploy` / `mise run deploy:prod`) — they migrate,
+build, and deploy in one step. Raw wrangler:
 
 ```bash
-# Deploy to production
-wrangler deploy
+# Deploy to the default (prod) environment
+pnpm exec wrangler deploy
 
-# Deploy specific environment
-wrangler deploy --env staging
+# Deploy to staging
+pnpm exec wrangler deploy --env staging
 
 # Dry run (validate without deploying)
-wrangler deploy --dry-run
-
-# Keep dashboard-set variables
-wrangler deploy --keep-vars
-
-# Minify code
-wrangler deploy --minify
+pnpm exec wrangler deploy --dry-run
 ```
 
 ### Manage Secrets
 
 ```bash
-# Set secret interactively
-wrangler secret put API_KEY
+# Set secret interactively (prod = default env, no --env flag)
+pnpm exec wrangler secret put BETTER_AUTH_SECRET
+pnpm exec wrangler secret put BETTER_AUTH_SECRET --env staging
 
-# Set from stdin
-echo "secret-value" | wrangler secret put API_KEY
-
-# List secrets
-wrangler secret list
-
-# Delete secret
-wrangler secret delete API_KEY
-
-# Bulk secrets from JSON file
-wrangler secret bulk secrets.json
+# List / delete
+pnpm exec wrangler secret list
+pnpm exec wrangler secret delete BETTER_AUTH_SECRET
 ```
 
 ### Versions and Rollback
 
 ```bash
-# List recent versions
-wrangler versions list
-
-# View specific version
-wrangler versions view <VERSION_ID>
-
-# Rollback to previous version
-wrangler rollback
-
-# Rollback to specific version
-wrangler rollback <VERSION_ID>
-```
-
----
-
-## KV (Key-Value Store)
-
-### Manage Namespaces
-
-```bash
-# Create namespace
-wrangler kv namespace create MY_KV
-
-# List namespaces
-wrangler kv namespace list
-
-# Delete namespace
-wrangler kv namespace delete --namespace-id <ID>
-```
-
-### Manage Keys
-
-```bash
-# Put value
-wrangler kv key put --namespace-id <ID> "key" "value"
-
-# Put with expiration (seconds)
-wrangler kv key put --namespace-id <ID> "key" "value" --expiration-ttl 3600
-
-# Get value
-wrangler kv key get --namespace-id <ID> "key"
-
-# List keys
-wrangler kv key list --namespace-id <ID>
-
-# Delete key
-wrangler kv key delete --namespace-id <ID> "key"
-
-# Bulk put from JSON
-wrangler kv bulk put --namespace-id <ID> data.json
-```
-
-### Config Binding
-
-```jsonc
-{
-  "kv_namespaces": [
-    { "binding": "CACHE", "id": "<NAMESPACE_ID>" }
-  ]
-}
-```
-
----
-
-## R2 (Object Storage)
-
-### Manage Buckets
-
-```bash
-# Create bucket
-wrangler r2 bucket create my-bucket
-
-# Create with location hint
-wrangler r2 bucket create my-bucket --location wnam
-
-# List buckets
-wrangler r2 bucket list
-
-# Get bucket info
-wrangler r2 bucket info my-bucket
-
-# Delete bucket
-wrangler r2 bucket delete my-bucket
-```
-
-### Manage Objects
-
-```bash
-# Upload object
-wrangler r2 object put my-bucket/path/file.txt --file ./local-file.txt
-
-# Download object
-wrangler r2 object get my-bucket/path/file.txt
-
-# Delete object
-wrangler r2 object delete my-bucket/path/file.txt
-```
-
-### Config Binding
-
-```jsonc
-{
-  "r2_buckets": [
-    { "binding": "ASSETS", "bucket_name": "my-bucket" }
-  ]
-}
+pnpm exec wrangler versions list
+pnpm exec wrangler rollback            # to previous version
+pnpm exec wrangler rollback <VERSION_ID>
 ```
 
 ---
 
 ## D1 (SQL Database)
 
-### Manage Databases
+The project binds D1 as `DB`. Prefer the `mise run db:*` tasks; raw commands:
 
 ```bash
-# Create database
-wrangler d1 create my-database
+# Execute SQL (local / remote / staging)
+pnpm exec wrangler d1 execute DB --local --command "SELECT * FROM users"
+pnpm exec wrangler d1 execute DB --remote --command "SELECT * FROM users"
+pnpm exec wrangler d1 execute DB --remote --env staging --command "SELECT 1"
 
-# Create with location
-wrangler d1 create my-database --location wnam
+# Migrations (Drizzle generates files into ./migrations)
+mise run db:generate                    # generate from schema.ts
+pnpm exec wrangler d1 migrations apply DB --local
+pnpm exec wrangler d1 migrations apply DB --remote --env staging
+pnpm exec wrangler d1 migrations apply DB --remote     # prod
 
-# List databases
-wrangler d1 list
-
-# Get database info
-wrangler d1 info my-database
-
-# Delete database
-wrangler d1 delete my-database
+# Export / list
+pnpm exec wrangler d1 export DB --remote --output backup.sql
+pnpm exec wrangler d1 list
 ```
 
-### Execute SQL
-
-```bash
-# Execute SQL command (remote)
-wrangler d1 execute my-database --remote --command "SELECT * FROM users"
-
-# Execute SQL file (remote)
-wrangler d1 execute my-database --remote --file ./schema.sql
-
-# Execute locally
-wrangler d1 execute my-database --local --command "SELECT * FROM users"
-```
-
-### Migrations
-
-```bash
-# Create migration
-wrangler d1 migrations create my-database create_users_table
-
-# List pending migrations
-wrangler d1 migrations list my-database --local
-
-# Apply migrations locally
-wrangler d1 migrations apply my-database --local
-
-# Apply migrations to remote
-wrangler d1 migrations apply my-database --remote
-```
-
-### Export/Backup
-
-```bash
-# Export schema and data
-wrangler d1 export my-database --remote --output backup.sql
-
-# Export schema only
-wrangler d1 export my-database --remote --output schema.sql --no-data
-```
-
-### Config Binding
-
-```jsonc
-{
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "my-database",
-      "database_id": "<DATABASE_ID>",
-      "migrations_dir": "./migrations"
-    }
-  ]
-}
-```
-
----
-
-## Vectorize (Vector Database)
-
-### Manage Indexes
-
-```bash
-# Create index with dimensions
-wrangler vectorize create my-index --dimensions 768 --metric cosine
-
-# Create with preset (auto-configures dimensions/metric)
-wrangler vectorize create my-index --preset @cf/baai/bge-base-en-v1.5
-
-# List indexes
-wrangler vectorize list
-
-# Get index info
-wrangler vectorize get my-index
-
-# Delete index
-wrangler vectorize delete my-index
-```
-
-### Manage Vectors
-
-```bash
-# Insert vectors from NDJSON file
-wrangler vectorize insert my-index --file vectors.ndjson
-
-# Query vectors
-wrangler vectorize query my-index --vector "[0.1, 0.2, ...]" --top-k 10
-```
-
-### Config Binding
-
-```jsonc
-{
-  "vectorize": [
-    { "binding": "SEARCH_INDEX", "index_name": "my-index" }
-  ]
-}
-```
-
----
-
-## Hyperdrive (Database Accelerator)
-
-### Manage Configs
-
-```bash
-# Create config
-wrangler hyperdrive create my-hyperdrive \
-  --connection-string "postgres://user:pass@host:5432/database"
-
-# List configs
-wrangler hyperdrive list
-
-# Get config details
-wrangler hyperdrive get <HYPERDRIVE_ID>
-
-# Update config
-wrangler hyperdrive update <HYPERDRIVE_ID> --origin-password "new-password"
-
-# Delete config
-wrangler hyperdrive delete <HYPERDRIVE_ID>
-```
-
-### Config Binding
-
-```jsonc
-{
-  "compatibility_flags": ["nodejs_compat_v2"],
-  "hyperdrive": [
-    { "binding": "HYPERDRIVE", "id": "<HYPERDRIVE_ID>" }
-  ]
-}
-```
-
----
-
-## Workers AI
-
-### List Models
-
-```bash
-# List available models
-wrangler ai models
-
-# List finetunes
-wrangler ai finetune list
-```
-
-### Config Binding
-
-```jsonc
-{
-  "ai": { "binding": "AI" }
-}
-```
-
-**Note**: Workers AI always runs remotely and incurs usage charges even in local dev.
-
----
-
-## Queues
-
-### Manage Queues
-
-```bash
-# Create queue
-wrangler queues create my-queue
-
-# List queues
-wrangler queues list
-
-# Delete queue
-wrangler queues delete my-queue
-
-# Add consumer to queue
-wrangler queues consumer add my-queue my-worker
-
-# Remove consumer
-wrangler queues consumer remove my-queue my-worker
-```
-
-### Config Binding
-
-```jsonc
-{
-  "queues": {
-    "producers": [
-      { "binding": "MY_QUEUE", "queue": "my-queue" }
-    ],
-    "consumers": [
-      {
-        "queue": "my-queue",
-        "max_batch_size": 10,
-        "max_batch_timeout": 30
-      }
-    ]
-  }
-}
-```
-
----
-
-## Containers
-
-### Build and Push Images
-
-```bash
-# Build container image
-wrangler containers build -t my-app:latest .
-
-# Build and push in one command
-wrangler containers build -t my-app:latest . --push
-
-# Push existing image to Cloudflare registry
-wrangler containers push my-app:latest
-```
-
-### Manage Containers
-
-```bash
-# List containers
-wrangler containers list
-
-# Get container info
-wrangler containers info <CONTAINER_ID>
-
-# Delete container
-wrangler containers delete <CONTAINER_ID>
-```
-
-### Manage Images
-
-```bash
-# List images in registry
-wrangler containers images list
-
-# Delete image
-wrangler containers images delete my-app:latest
-```
-
-### Manage External Registries
-
-```bash
-# List configured registries
-wrangler containers registries list
-
-# Configure external registry (e.g., ECR)
-wrangler containers registries configure <DOMAIN> \
-  --public-credential <AWS_ACCESS_KEY_ID>
-
-# Delete registry configuration
-wrangler containers registries delete <DOMAIN>
-```
+> Schema changes are **additive**: edit `src/server/db/schema.ts`, run
+> `mise run db:generate`, never hand-edit or wipe files in `migrations/`.
 
 ---
 
 ## Workflows
 
-### Manage Workflows
+The `BACKFILL_WORKFLOW` binding maps to `BackfillChannelWorkflow` (exported from
+`src/server/index.ts`, defined in `src/server/workflows/`). It deploys
+automatically with the Worker.
 
 ```bash
-# List workflows
-wrangler workflows list
-
-# Describe workflow
-wrangler workflows describe my-workflow
-
-# Trigger workflow instance
-wrangler workflows trigger my-workflow
-
-# Trigger with parameters
-wrangler workflows trigger my-workflow --params '{"key": "value"}'
-
-# Delete workflow
-wrangler workflows delete my-workflow
-```
-
-### Manage Workflow Instances
-
-```bash
-# List instances
-wrangler workflows instances list my-workflow
-
-# Describe instance
-wrangler workflows instances describe my-workflow <INSTANCE_ID>
-
-# Terminate instance
-wrangler workflows instances terminate my-workflow <INSTANCE_ID>
-```
-
-### Config Binding
-
-```jsonc
-{
-  "workflows": [
-    {
-      "binding": "MY_WORKFLOW",
-      "name": "my-workflow",
-      "class_name": "MyWorkflow"
-    }
-  ]
-}
-```
-
----
-
-## Pipelines
-
-### Manage Pipelines
-
-```bash
-# Create pipeline
-wrangler pipelines create my-pipeline --r2 my-bucket
-
-# List pipelines
-wrangler pipelines list
-
-# Show pipeline details
-wrangler pipelines show my-pipeline
-
-# Update pipeline
-wrangler pipelines update my-pipeline --batch-max-mb 100
-
-# Delete pipeline
-wrangler pipelines delete my-pipeline
-```
-
-### Config Binding
-
-```jsonc
-{
-  "pipelines": [
-    { "binding": "MY_PIPELINE", "pipeline": "my-pipeline" }
-  ]
-}
-```
-
----
-
-## Secrets Store
-
-### Manage Stores
-
-```bash
-# Create store
-wrangler secrets-store store create my-store
-
-# List stores
-wrangler secrets-store store list
-
-# Delete store
-wrangler secrets-store store delete <STORE_ID>
-```
-
-### Manage Secrets in Store
-
-```bash
-# Add secret to store
-wrangler secrets-store secret put <STORE_ID> my-secret
-
-# List secrets in store
-wrangler secrets-store secret list <STORE_ID>
-
-# Get secret
-wrangler secrets-store secret get <STORE_ID> my-secret
-
-# Delete secret from store
-wrangler secrets-store secret delete <STORE_ID> my-secret
-```
-
-### Config Binding
-
-```jsonc
-{
-  "secrets_store_secrets": [
-    {
-      "binding": "MY_SECRET",
-      "store_id": "<STORE_ID>",
-      "secret_name": "my-secret"
-    }
-  ]
-}
-```
-
----
-
-## Pages (Frontend Deployment)
-
-```bash
-# Create Pages project
-wrangler pages project create my-site
-
-# Deploy directory to Pages
-wrangler pages deploy ./dist
-
-# Deploy with specific branch
-wrangler pages deploy ./dist --branch main
-
-# List deployments
-wrangler pages deployment list --project-name my-site
+pnpm exec wrangler workflows list
+pnpm exec wrangler workflows instances list catalyst-backfill-workflow
+pnpm exec wrangler workflows instances describe catalyst-backfill-workflow <INSTANCE_ID>
 ```
 
 ---
 
 ## Observability
 
-### Tail Logs
-
 ```bash
 # Stream live logs
-wrangler tail
+pnpm exec wrangler tail
 
-# Tail specific Worker
-wrangler tail my-worker
-
-# Filter by status
-wrangler tail --status error
-
-# Filter by search term
-wrangler tail --search "error"
-
-# JSON output
-wrangler tail --format json
+# Filter
+pnpm exec wrangler tail --status error
+pnpm exec wrangler tail --format json
 ```
 
-### Config Logging
-
-```jsonc
-{
-  "observability": {
-    "enabled": true,
-    "head_sampling_rate": 1
-  }
-}
-```
+Logging is configured in `wrangler.jsonc` under `observability`.
 
 ---
 
-## Testing
+## Reference: Other Bindings (not currently used)
 
-### Local Testing with Vitest
+This project only uses D1 + Workflows + static assets. For completeness, the
+binding config shapes for other resources:
 
-```bash
-npm install -D @cloudflare/vitest-pool-workers vitest
-```
-
-`vitest.config.ts`:
-```typescript
-import { defineWorkersConfig } from "@cloudflare/vitest-pool-workers/config";
-
-export default defineWorkersConfig({
-  test: {
-    poolOptions: {
-      workers: {
-        wrangler: { configPath: "./wrangler.jsonc" },
-      },
-    },
+```jsonc
+{
+  "kv_namespaces": [{ "binding": "CACHE", "id": "<NAMESPACE_ID>" }],
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "my-bucket" }],
+  "ai": { "binding": "AI" },
+  "vectorize": [{ "binding": "INDEX", "index_name": "my-index" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<HYPERDRIVE_ID>" }],
+  "queues": {
+    "producers": [{ "binding": "MY_QUEUE", "queue": "my-queue" }],
+    "consumers": [{ "queue": "my-queue", "max_batch_size": 10 }],
   },
-});
+}
 ```
 
-### Test Scheduled Events
-
-```bash
-# Enable in dev
-wrangler dev --test-scheduled
-
-# Trigger via HTTP
-curl http://localhost:8787/__scheduled
-```
+Manage them with `pnpm exec wrangler kv ...`, `wrangler r2 ...`,
+`wrangler vectorize ...`, `wrangler queues ...`, etc. See the Cloudflare docs for
+full subcommand lists.
 
 ---
 
 ## Troubleshooting
 
-### Common Issues
-
-| Issue | Solution |
-|-------|----------|
-| `command not found: wrangler` | Install: `npm install -D wrangler` |
-| Auth errors | Run `wrangler login` |
-| Config validation errors | Run `wrangler check` |
-| Type errors after config change | Run `wrangler types` |
-| Local storage not persisting | Check `.wrangler/state` directory |
-| Binding undefined in Worker | Verify binding name matches config exactly |
-
-### Debug Commands
-
-```bash
-# Check auth status
-wrangler whoami
-
-# Validate config
-wrangler check
-
-# View config schema
-wrangler docs configuration
-```
+| Issue                           | Solution                                                 |
+| ------------------------------- | -------------------------------------------------------- |
+| `command not found: wrangler`   | Run via `pnpm exec wrangler` (it's a dev dependency)     |
+| Auth errors                     | `pnpm exec wrangler login`                               |
+| Type errors after config change | `mise run cf-typegen`                                    |
+| Local storage not persisting    | Check `.wrangler/state` directory                        |
+| Binding undefined in Worker     | Verify the binding name matches `wrangler.jsonc` exactly |
 
 ---
 
 ## Best Practices
 
-1. **Version control `wrangler.jsonc`**: Treat as source of truth for Worker config.
-2. **Use automatic provisioning**: Omit resource IDs for auto-creation on deploy.
-3. **Run `wrangler types` in CI**: Add to build step to catch binding mismatches.
-4. **Use environments**: Separate staging/production with `env.staging`, `env.production`.
-5. **Set `compatibility_date`**: Update quarterly to get new runtime features.
-6. **Use `.dev.vars` for local secrets**: Never commit secrets to config.
-7. **Test locally first**: `wrangler dev` with local bindings before deploying.
-8. **Use `--dry-run` before major deploys**: Validate changes without deployment.
+1. **Version control `wrangler.jsonc`** — source of truth for Worker config.
+2. **Run `mise run cf-typegen` after config changes** to catch binding mismatches.
+3. **Use environments** — `staging` env + the default (prod) config are separate.
+4. **Use `.dev.vars` for local secrets** — never commit secrets to config.
+5. **Use `--dry-run` before risky deploys** to validate without deploying.
+6. **Prefer the `mise` tasks** over raw `pnpm exec wrangler` for routine work.

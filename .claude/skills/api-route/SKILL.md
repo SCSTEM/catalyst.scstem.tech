@@ -5,34 +5,43 @@ description: Add a new API route to the worker with a corresponding type-safe cl
 
 # Adding a New API Route
 
-Follow these steps to add a new API route end-to-end.
+This is a single pnpm package. The API lives in `src/server/` and the React SPA
+in `src/client/`; they share one Worker (`@cloudflare/vite-plugin`) and one
+origin, so the client talks to the API over `hono/client` with no CORS and no
+codegen. Follow these steps to add a route end-to-end.
 
 ## Step 1: Create the Route File
 
-Create `packages/worker/src/routes/<name>.ts`:
+Create `src/server/routes/<name>.ts`. Routes are typed against the shared
+`AppEnv` (which exposes `c.get("db")` etc. from `withContext`):
 
 ```ts
+import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
+import { z } from "zod";
 
-type Bindings = {
-  DB: D1Database;
-  // Add other bindings as needed (see packages/worker/src/app.ts for the full set)
-};
+import { type AppEnv } from "../middleware/auth";
 
-export const <name>Route = new Hono<{ Bindings: Bindings }>()
+export const <name>Route = new Hono<AppEnv>()
   .get("/endpoint", async (c) => {
-    const db = drizzle(c.env.DB);
+    const db = c.get("db"); // Drizzle instance, set by withContext per request
     // ... your query logic ...
     return c.json(result);
   });
 ```
 
-### Key patterns:
+### Key patterns
 
-- **One route file per feature domain** (e.g. `rankings.ts`, `analytics.ts`, `users.ts`)
-- **Declare a local `Bindings` type** with only what the route needs
-- **Create Drizzle per-request**: `const db = drizzle(c.env.DB)` — never at module scope
-- **Use zod validation** for query params and request bodies:
+- **One route file per feature domain** (e.g. `rankings.ts`, `analytics.ts`, `users.ts`).
+- **Type against `AppEnv`** from `../middleware/auth` so `c.get("db")`,
+  `c.get("person")`, and `c.get("role")` are available. Don't redeclare a local
+  `Bindings` type — `withContext` already attaches `db`, `auth`, `user`,
+  `person`, and `role` to every request.
+- **Don't create Drizzle yourself.** `withContext` runs first and sets `db`;
+  read it with `const db = c.get("db")`.
+- **Use `zValidator`** for query params and request bodies, with schemas from
+  `@shared/schemas` where they exist:
+
   ```ts
   import { zValidator } from "@hono/zod-validator";
   import { z } from "zod";
@@ -41,11 +50,22 @@ export const <name>Route = new Hono<{ Bindings: Bindings }>()
     const { limit } = c.req.valid("query");
   })
   ```
-- **Use the shared `limitQuery`** from `./util.ts` for standard pagination
+
+- **Admin-only routes** add a role guard at the top of the chain:
+
+  ```ts
+  import { type AppEnv, requireRole } from "../middleware/auth";
+
+  export const <name>Route = new Hono<AppEnv>()
+    .use("*", requireRole("lead_mentor"))
+    .get("/thing", async (c) => { /* ... */ });
+  ```
+
+  See `src/server/routes/admin.ts` for the canonical example.
 
 ## Step 2: Mount in app.ts
 
-Edit `packages/worker/src/app.ts`:
+Edit `src/server/app.ts`:
 
 ```ts
 import { <name>Route } from "./routes/<name>";
@@ -54,80 +74,72 @@ import { <name>Route } from "./routes/<name>";
   .route("/api/<name>", <name>Route)
 ```
 
-**IMPORTANT:** The route MUST be chained in the same expression as the existing routes. The `AppType` export captures the full chain — if you break it into separate statements, the web package loses type inference for the new route.
+**IMPORTANT:** Routes mounted after the `.use("/api/*", requireSession)` line are
+behind authentication — every request must be a logged-in user with a resolved
+`users` record (401 otherwise). Add public/unauthenticated routes above that
+line (like `/api/health`).
 
-## Step 3: Consume in the Web Package
+**IMPORTANT:** The route MUST be chained in the same expression as the existing
+routes. The exported `ApiType` (`export type ApiType = typeof app`) captures the
+full chain — if you break it into separate statements, the client loses type
+inference for the new route.
 
-The new route is immediately available via the typed RPC client. No codegen needed.
+## Step 3: Consume in the Client
 
-```tsx
+The new route is immediately available via the typed RPC client. The client
+imports the `ApiType` **type only** (an oxlint boundary forbids importing server
+runtime into the client), and `apiClient` is `hc<ApiType>("/")` with cookie auth.
+
+Add a hook in `src/client/hooks/queries.ts`:
+
+```ts
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
 
-const { data, isPending } = useQuery({
-  queryKey: ["<name>", "endpoint"],
-  queryFn: async () => {
-    const res = await api.api.<name>.endpoint.$get();
-    return await res.json();
-  },
-});
+import { apiClient, fetchJson } from "@/lib/api";
+
+export function use<Name>() {
+  return useQuery({
+    queryKey: ["<name>", "endpoint"],
+    queryFn: async () => {
+      const res = await apiClient.api.<name>.endpoint.$get();
+      return fetchJson(res); // throws on non-2xx; returns the typed success payload
+    },
+  });
+}
 ```
 
 For routes with parameters:
 
 ```tsx
 // Path params: /api/users/:userId/emojis
-const res = await api.api.users[":userId"].emojis.$get({
+const res = await apiClient.api.users[":userId"].emojis.$get({
   param: { userId: "U001" },
 });
 
-// Query params: /api/rankings/emojis?limit=10
-const res = await api.api.rankings.emojis.$get({
-  query: { limit: "10" },
+// Query params: /api/rankings/emojis?season=2025
+const res = await apiClient.api.rankings.emojis.$get({
+  query: { season: "2025" },
 });
 
-// POST body: /api/auth/verify
-const res = await api.api.auth.verify.$post({
-  json: { password: "123456", turnstileToken: "tok" },
-});
-```
-
-If the new API route also needs a new page, create a TanStack Router route file. See the `tanstack-router` skill for details.
-
-## Step 4: Add a Test
-
-Add test cases to `packages/worker/test/api.test.ts`:
-
-```ts
-describe("GET /api/<name>/endpoint", () => {
-  it("returns expected data", async () => {
-    const res = await SELF.fetch("http://localhost/api/<name>/endpoint");
-    expect(res.status).toBe(200);
-    const data = await res.json();
-    // assertions...
-  });
+// PATCH/PUT body (validated server-side with zValidator):
+const res = await apiClient.api.admin.users[":userId"].$patch({
+  param: { userId: "U001" },
+  json: { roleOverride: "mentor" },
 });
 ```
 
-If the route needs seed data, add it to `packages/worker/test/seed.ts`.
+`fetchJson` (in `src/client/lib/api.ts`) unwraps the success payload and throws
+`SessionExpiredError` on 401 / `ApiError` otherwise, so callers only handle the
+success branch.
 
-## Step 5: Update Mock Data (for preview deploys)
-
-Add a mock response in `packages/web/src/lib/mock-data.ts`:
-
-```ts
-// Add to the routes array:
-{
-  pattern: /\/api\/<name>\/endpoint$/,
-  handler: () => ({ /* mock response matching your route's return type */ }),
-},
-```
+If the new API route also needs a new page, create a TanStack Router route file.
+See the `tanstack-router` skill.
 
 ## Checklist
 
-- [ ] Route file created in `packages/worker/src/routes/`
-- [ ] Route mounted in `packages/worker/src/app.ts` (chained, not separate)
-- [ ] Web package can call the route with full type inference
-- [ ] Test added in `packages/worker/test/api.test.ts`
-- [ ] Mock data added in `packages/web/src/lib/mock-data.ts`
-- [ ] `bun run check && bun run typecheck && bun run test` passes
+- [ ] Route file created in `src/server/routes/`, typed `Hono<AppEnv>`
+- [ ] Reads `c.get("db")` (never constructs Drizzle itself)
+- [ ] Bodies/queries validated with `zValidator`; admin routes guarded with `requireRole("lead_mentor")`
+- [ ] Route mounted in `src/server/app.ts` (chained, not separate) on the correct side of `requireSession`
+- [ ] Client hook added in `src/client/hooks/queries.ts` via `apiClient.api.*` + `fetchJson`
+- [ ] `mise run verify` (typecheck + oxlint + oxfmt) passes

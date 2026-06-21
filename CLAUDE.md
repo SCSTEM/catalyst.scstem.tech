@@ -4,89 +4,84 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-All commands run from the repo root via [mise](https://mise.jdx.dev/). Run `mise tasks` to list all available tasks with descriptions.
+Single pnpm package. All commands run via [mise](https://mise.jdx.dev/) — run `mise tasks` to list everything. **Always use `pnpm`/`pnpm exec`, never `npm`/`npx`/`bun`.**
 
 ```bash
-# Verify changes (run both before marking work done)
-bun run typecheck        # tsc -b across all packages
-bun run check            # biome lint + format (auto-fixes)
-mise run verify          # Both above
+# Verify changes (run before marking work done — the user runs the actual build)
+mise run typecheck       # tsc --noEmit
+mise run lint            # oxlint
+mise run fmt             # oxfmt (write)   /   mise run fmt:check
+mise run verify          # typecheck + lint + fmt:check
 
-# Development
-mise run dev             # Both worker + web in parallel
-mise run dev:worker      # Wrangler on :8787
-mise run dev:web         # Vite on :5173
+# Development (single worker serving SPA assets + API on :5173)
+mise run dev             # applies local D1 migrations, then vite
 
 # Database
-mise run db:generate             # Generate Drizzle migration from schema
-mise run db:migrate              # Apply migrations to local D1 (default)
-mise run db:migrate staging      # Apply migrations to staging D1
-mise run db:migrate prod         # Apply migrations to production D1
+mise run db:generate         # generate Drizzle migration from schema.ts
+mise run db:migrate:local    # apply migrations to local D1
+mise run db:migrate:staging  # apply to staging D1
+mise run db:migrate:prod     # apply to prod D1 (confirmation prompt)
+mise run db:pull             # pull staging D1 into local (wipes local first); `db:pull prod`
+mise run auth:generate       # regenerate src/server/db/auth-schema.ts from auth.config.ts
+mise run cf-typegen          # regenerate worker-configuration.d.ts from wrangler.jsonc
 
-# Pull remote D1 data into local D1 (wipes local D1 first)
-mise run db:pull                 # Pull from staging (default)
-mise run db:pull prod            # Pull from production
+# Backfill historical Slack reactions (requires SLACK_BOT_TOKEN)
+mise run backfill            # generate SQL + apply to local D1; `backfill staging` / `backfill prod`
 
-# Backfill historical Slack data (requires SLACK_BOT_TOKEN env var)
-mise run backfill                # Generate SQL + apply to local D1 (default)
-mise run backfill staging        # Generate SQL + apply to staging D1
-mise run backfill prod           # Generate SQL + apply to production D1
-
-# Deploy (defaults to staging; requires clean git state)
-mise run deploy:site             # Verify → migrate → deploy worker + Pages (staging)
-mise run deploy:site prod        # Verify → migrate → deploy worker + Pages (production)
-mise run deploy:site --no-pages  # Skip Pages deploy
-mise run deploy:worker           # Deploy worker only to staging
-mise run deploy:worker prod      # Deploy worker only to production
+# Deploy (single worker; migrate → typecheck → build → wrangler deploy)
+mise run deploy              # staging
+mise run deploy:prod         # production (confirmation prompt)
 ```
 
-### Environment targeting
-
-- **Local is the default** for all D1 commands (`db:migrate`, `backfill`). `db:pull` is the exception — it has no `local` source and defaults to `staging`.
-- **Staging is the default** for all deploy commands (`deploy:worker`, `deploy:web`).
-- **Production** always requires explicit `prod` argument and an interactive confirmation.
-- **Remote targets** (staging/prod) require a clean git working directory.
-
-## Per-Package Documentation
-
-Each package has its own `CLAUDE.md` with detailed patterns and conventions:
-
-- **`packages/worker/CLAUDE.md`** — Adding routes, Drizzle patterns, schema changes
-- **`packages/web/CLAUDE.md`** — Routing (TanStack Router), data fetching (TanStack Query), components, styling
+- **Package manager is pnpm.** A system-level `minimumReleaseAge` age-gate blocks packages newer than ~7 days — NEVER disable/override it; pin to older versions if an install is blocked.
+- **Local** is the default for D1 commands. **Staging** is the default for `db:pull`. **Production** always needs an explicit `prod`/`deploy:prod` and confirms interactively.
 
 ## Architecture
 
-Bun monorepo with two packages:
+Single pnpm package deployed as **one Cloudflare Worker** (via `@cloudflare/vite-plugin`) that serves the SPA static assets AND the API. There is no separate Pages build.
 
-- **`packages/worker`** — Cloudflare Worker: Hono API + Slack event handler, backed by D1 (SQLite).
-- **`packages/web`** — React 19 + Vite SPA. TanStack Router (file-based routing) + TanStack Query. Uses Hono's typed RPC client for end-to-end type safety with the worker API.
+```
+src/server/   # Hono API + Slack events + BetterAuth + D1 (Worker entry: src/server/index.ts)
+src/client/   # React 19 + Vite SPA (TanStack Router file-based + TanStack Query)
+src/shared/   # Zod schemas + role helpers — browser-safe, imported by both sides
+migrations/   # Drizzle migrations (wrangler's default dir)
+```
 
-### Type-safe RPC chain
-
-The worker exports `AppType` from `app.ts`. The web package references the worker via TypeScript project references (`tsconfig.json` → `references`), so `hono/client` infers request/response types across packages with zero codegen.
+- **Import boundary (oxlint-enforced):** `src/client` may only `import type` from `@server`; `src/server` may not import client code; share runtime code via `@shared`. Aliases: `@/*`→client, `@shared/*`, `@server/*`.
 
 ### Worker request routing
 
-`src/index.ts` splits traffic by path:
+`src/server/index.ts` is the Worker entry: `/api/slack/events` → `slack-cloudflare-workers` SDK (signature verification); everything else → the Hono app (`src/server/app.ts`). The `scheduled` handler runs the hourly Slack role sync. Non-`/api/*` paths are served as static assets (SPA fallback) — see `wrangler.jsonc` `assets` + `run_worker_first: ["/api/*"]`.
 
-- `/api/slack/events` → `slack-cloudflare-workers` SDK (signature verification, challenge, event dispatch)
-- Everything else → Hono app (`src/app.ts`)
+### Type-safe RPC chain
+
+`src/server/app.ts` exports `ApiType`. The client (`src/client/lib/api.ts`) is `hc<ApiType>("/")` with cookie auth (`credentials: "include"`), so `hono/client` infers request/response types with zero codegen. Data hooks live in `src/client/hooks/queries.ts` and call `apiClient.api.*` through `fetchJson`.
+
+### Auth & roles
+
+- **BetterAuth + Slack OAuth only** (no passcode/Turnstile). Auth is built per-request (`createAuth(env)` — Workers has no module-global env). BetterAuth tables (`user`/`session`/`account`/`verification`) live in `src/server/db/auth-schema.ts` — **generated by `mise run auth:generate`; never hand-edit.**
+- **Identity bridge:** a logged-in BetterAuth `user` → `account.accountId` (the Slack `U…` id) → the `users` row. `withContext` middleware (`src/server/middleware/auth.ts`) attaches `db/auth/user/person/role`; `requireSession` + `requireRole(...)` guard routes.
+- **5 roles** (`src/shared/schemas.ts`): `lead_mentor` (admin, override-only), `mentor`, `lead_student`, `student`, `parent`. `effectiveRole = role_override ?? slack_role ?? "student"`. Slack-derived role comes from channel membership, first match wins: **mentor > parent > lead_student > student** (`src/server/slack/roleSync.ts`). Channel IDs live in the DB `settings` table, edited at `/admin` (no env vars). Roles refresh on login (background) + hourly cron.
+
+### Client routes
+
+`/login` (Continue with Slack); the `_authed` pathless layout guards everything else (`beforeLoad` → redirect to `/login`). Leaderboard at `/reactions/{emojis,users,trends,parrots}` (+ detail routes); `/` → `/reactions/emojis`; `/admin` is lead_mentor-only. Legacy `/stats/*` paths redirect to `/reactions/*`.
 
 ### Data model
 
-Reactions use delete-on-remove (not event sourcing). Two pre-aggregated tables (`reaction_totals`, `user_emoji_counts`) are kept in sync by SQLite triggers on `reactions` and rebuilt from scratch during backfill. Schema lives in `src/db/schema.ts`, migrations in `packages/worker/migrations/`.
+Reactions use delete-on-remove (not event sourcing). Two pre-aggregated tables (`reaction_totals`, `user_emoji_counts`) are kept in sync by SQLite triggers on `reactions` and rebuilt during backfill. The `users` table is the canonical Slack-person record (identity + roles). Schema: `src/server/db/schema.ts`.
 
 ### API routes
 
-All routes are defined in `packages/worker/src/app.ts`. Each `.route()` call mounts a route file from `src/routes/`. Read `app.ts` to see the full list — it's the single source of truth. Don't duplicate the route list elsewhere.
+All routes are mounted in `src/server/app.ts` — read it for the full list (single source of truth). Each `.route()` mounts a file from `src/server/routes/`.
 
 ## Conventions
 
-- **Always use `bun`/`bunx`**, never `npm`/`npx`.
-- **Biome** handles formatting and linting. A PostToolUse hook runs `bun run check && bun run typecheck` after every file edit.
-- **No one-line if statements.** Always use braces on a new line, even for single-statement bodies.
+- **Always `pnpm`/`pnpm exec`**, never `npm`/`npx`/`bun`.
+- **oxlint + oxfmt** handle linting/formatting (not Biome). The editor formats on save via the oxc extension.
+- **No one-line if statements.** Always use braces, body on its own line.
 - **Caret ranges with full semver** in package.json (e.g. `"^4.11.9"`, not `"^4"`).
-- **`import type` for type-only imports.** Enforced by biome (`useImportType`). Use `import type { Foo }` when importing only types.
-- **No unused imports.** Enforced by biome (`noUnusedImports`). Remove imports that are no longer used after refactoring.
-- **`@/` alias for cross-directory imports** in the web package. Only use relative imports for same-directory siblings. See `packages/web/CLAUDE.md` for details.
-- **Prefer Drizzle query builder over raw SQL.** Use Drizzle's typed API (`db.select()`, `db.insert().select()`, `count()`, etc.) instead of `` sql`...` `` template strings for full queries. Raw `sql` expressions are fine _within_ Drizzle operations (e.g. `` sql`MAX(0, ...)` ``).
+- **`import type` for type-only imports** (oxlint `consistent-type-imports`).
+- **`@/` alias for cross-directory imports** in the client; relative only for same-dir siblings. Server/shared use `@server`/`@shared`.
+- **Prefer the Drizzle query builder over raw SQL.** Raw `sql` expressions are fine _within_ Drizzle operations.
+- **Schema changes are additive.** Edit `src/server/db/schema.ts`, then `mise run db:generate` — never hand-edit or wipe existing migrations.
