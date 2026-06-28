@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+**What Catalyst is:** a team-operations hub for South Central STEM Collective (SC2), grown from a Slack emoji-reaction leaderboard into a lightweight team "CRM" that *supplements* Slack + Google Workspace. Scope, status, and roadmap live in `README.md`; the visual system in `DESIGN.md`; build-ready milestone plans in `docs/plans/`.
+
+**Direction in flight (see `docs/plans/`):** roles are moving from Slack-channel-derived to **manually assigned in Catalyst** (Slack role-sync is being dropped); accounts gain separate **access** (sign-in) and **membership/visibility** flags; the UI is unifying under a **two-mood** design system + a shared nav shell. Where this file describes current behavior that a plan changes, the plan wins.
+
 ## Commands
 
 Single pnpm package. All commands run via [mise](https://mise.jdx.dev/) — run `mise tasks` to list everything. **Always use `pnpm`/`pnpm exec`, never `npm`/`npx`/`bun`.**
@@ -83,5 +87,7 @@ All routes are mounted in `src/server/app.ts` — read it for the full list (sin
 - **Caret ranges with full semver** in package.json (e.g. `"^4.11.9"`, not `"^4"`).
 - **`import type` for type-only imports** (oxlint `consistent-type-imports`).
 - **`@/` alias for cross-directory imports** in the client; relative only for same-dir siblings. Server/shared use `@server`/`@shared`.
+- **Three-tier UI components.** `src/client/components/ui/primitives/` = shadcn + low-level primitives (shadcn installs here; `components.json` `ui` alias points here); `src/client/components/ui/` = our own wrappers / custom components; `src/client/components/` = everything else.
 - **Prefer the Drizzle query builder over raw SQL.** Raw `sql` expressions are fine _within_ Drizzle operations.
-- **Schema changes are additive.** Edit `src/server/db/schema.ts`, then `mise run db:generate` — never hand-edit or wipe existing migrations.
+- **Schema: prefer additive, subtract when justified.** Edit `src/server/db/schema.ts`, then `mise run db:generate`; never hand-edit or wipe an _existing_ migration (generate a new one). Adding columns/tables is the safe default, but **dropping genuinely dead schema** (obsolete or derived fields) is allowed and encouraged — just weigh data loss and migration safety first, and call it out.
+- **Theme tokens live in one place.** All design values (palette, mood multipliers, type scale, radii, shadows) live in `src/client/styles/index.css`; components reference semantic tokens only and never hardcode a color/shadow/radius/font. See `DESIGN.md`.
