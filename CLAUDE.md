@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**What Catalyst is:** a team-operations hub for South Central STEM Collective (SC2), grown from a Slack emoji-reaction leaderboard into a lightweight team "CRM" that *supplements* Slack + Google Workspace. Scope, status, and roadmap live in `README.md`; the visual system in `DESIGN.md`; build-ready milestone plans in `docs/plans/`.
+**What Catalyst is:** a team-operations hub for South Central STEM Collective (SC2), grown from a Slack emoji-reaction leaderboard into a lightweight team "CRM" that _supplements_ Slack + Google Workspace. Scope, status, and roadmap live in `README.md`; the visual system in `DESIGN.md`; build-ready milestone plans in `docs/plans/`.
 
 **Direction in flight (see `docs/plans/`):** roles are moving from Slack-channel-derived to **manually assigned in Catalyst** (Slack role-sync is being dropped); accounts gain separate **access** (sign-in) and **membership/visibility** flags; the UI is unifying under a **two-mood** design system + a shared nav shell. Where this file describes current behavior that a plan changes, the plan wins.
 

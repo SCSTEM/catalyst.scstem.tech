@@ -1,7 +1,7 @@
 # Catalyst
 
 **Team-operations hub for [South Central STEM Collective](https://scstem.org) (SC2)** — a STEM
-non-profit running competitive robotics programs (primarily a high-school *FIRST* Robotics
+non-profit running competitive robotics programs (primarily a high-school _FIRST_ Robotics
 Competition team) for middle- and high-school students.
 
 Catalyst started as a team-building **Slack emoji-reaction leaderboard** and is growing into a
@@ -12,16 +12,16 @@ not replace them.
 > **Scope at a glance — what's live vs. planned.** Catalyst is built incrementally. The table
 > below is the honest state of things so this README never over-promises.
 
-| Area | Status |
-|---|---|
-| Slack sign-in + team roles | ✅ Live |
-| Emoji-reaction leaderboard (emojis, reactors, trends, parrots) | ✅ Live |
-| Admin pane (role management, channel settings) | ✅ Live (being reshaped — see roadmap) |
-| **Account & access management** (manual roles, enable/disable, ops controls) | 🔨 Next |
-| **Slack user-group management** (roles → Slack groups) | 📐 Planned (fast-follow) |
-| **Attendance & event tracking** (Google Calendar / Slack-poll supplement) | 🗺️ Mid-term |
-| **Roster** (parent↔student links, contact info) | 🗺️ Mid-term |
-| Multi-program / SC2-wide structure | 🔭 Long-term, only if cheap |
+| Area                                                                         | Status                                 |
+| ---------------------------------------------------------------------------- | -------------------------------------- |
+| Slack sign-in + team roles                                                   | ✅ Live                                |
+| Emoji-reaction leaderboard (emojis, reactors, trends, parrots)               | ✅ Live                                |
+| Admin pane (role management, channel settings)                               | ✅ Live (being reshaped — see roadmap) |
+| **Account & access management** (manual roles, enable/disable, ops controls) | 🔨 Next                                |
+| **Slack user-group management** (roles → Slack groups)                       | 📐 Planned (fast-follow)               |
+| **Attendance & event tracking** (Google Calendar / Slack-poll supplement)    | 🗺️ Mid-term                            |
+| **Roster** (parent↔student links, contact info)                              | 🗺️ Mid-term                            |
+| Multi-program / SC2-wide structure                                           | 🔭 Long-term, only if cheap            |
 
 Detailed, build-ready plans live in [`docs/plans/`](./docs/plans): **00** TypeScript 7 migration ·
 **01** design-system unification · **02** leaderboard cleanup · **03** account & access management ·
@@ -35,21 +35,21 @@ Detailed, build-ready plans live in [`docs/plans/`](./docs/plans): **00** TypeSc
 Catalyst's north star is a single place for the team to manage **people, participation, and
 team culture** — without becoming yet another silo. Direction, in order:
 
-1. **Account & access management** *(next)* — turn the `users` table into a real, managed
+1. **Account & access management** _(next)_ — turn the `users` table into a real, managed
    roster: roles assigned **inside Catalyst** (no longer derived from Slack channels), accounts
    that can be **enabled/disabled** (access) and shown/hidden (membership), and admin **ops
    controls** (sync/backfill status, trigger a backfill, refresh emoji images).
-2. **Slack user-group management** *(fast-follow)* — invert the Slack relationship: Catalyst
-   becomes the source of truth for roles and **pushes** role-based membership *out* to Slack
-   user groups, with lead-mentors creating/removing groups from Catalyst. *(SC2's paid Slack plan
-   supports this; adds the `usergroups:read`/`write` scopes.)*
-3. **Attendance & event tracking** *(mid-term)* — supplement Google Calendar and Slack
+2. **Slack user-group management** _(fast-follow)_ — invert the Slack relationship: Catalyst
+   becomes the source of truth for roles and **pushes** role-based membership _out_ to Slack
+   user groups, with lead-mentors creating/removing groups from Catalyst. _(SC2's paid Slack plan
+   supports this; adds the `usergroups:read`/`write` scopes.)_
+3. **Attendance & event tracking** _(mid-term)_ — supplement Google Calendar and Slack
    attendance polls: see who's expected and who showed up.
-4. **Roster** *(mid-term)* — contact info and parent↔student relationships.
-5. **Broader team management** *(long-term)* — only generalized to multiple SC2 programs if it
+4. **Roster** _(mid-term)_ — contact info and parent↔student relationships.
+5. **Broader team management** _(long-term)_ — only generalized to multiple SC2 programs if it
    stays cheap and actually simplifies the model.
 
-The **emoji leaderboard stays** — as the deliberately *playful* corner of an otherwise calm
+The **emoji leaderboard stays** — as the deliberately _playful_ corner of an otherwise calm
 operations tool (see "two moods" in [`DESIGN.md`](./DESIGN.md)).
 
 ---
@@ -60,9 +60,9 @@ operations tool (see "two moods" in [`DESIGN.md`](./DESIGN.md)).
   bridged to a `users` row via their Slack `U…` id.
 - **Roles:** five tiers — `lead_mentor` (admin), `mentor`, `lead_student`, `student`, `parent`.
   Effective role is `role_override ?? slack_role ?? "student"`.
-  - *Current:* `slack_role` is derived from Slack channel membership and refreshed on login +
+  - _Current:_ `slack_role` is derived from Slack channel membership and refreshed on login +
     hourly cron; `lead_mentor` is override-only.
-  - *Direction:* roles move to **manual assignment in Catalyst** and Slack-derivation is
+  - _Direction:_ roles move to **manual assignment in Catalyst** and Slack-derivation is
     dropped — see [`docs/plans/03`](./docs/plans).
 - **Reactions:** Slack `reaction_added` / `reaction_removed` events are written to D1 (with
   pre-aggregated tables kept in sync by SQLite triggers) and surfaced as leaderboards at
@@ -72,8 +72,8 @@ operations tool (see "two moods" in [`DESIGN.md`](./DESIGN.md)).
 
 ## Design language
 
-Catalyst runs on **one design system with two moods**: the leaderboard turns it *up* (loud,
-playful, neobrutalist), operations turn it *down* (calm, dense, trustworthy) — same palette,
+Catalyst runs on **one design system with two moods**: the leaderboard turns it _up_ (loud,
+playful, neobrutalist), operations turn it _down_ (calm, dense, trustworthy) — same palette,
 type, and circuit-board DNA, anchored to SC2's brand. Light + dark, with a user toggle.
 
 - **Spec:** [`DESIGN.md`](./DESIGN.md)
@@ -178,8 +178,8 @@ You need a Slack app configured for both **Sign in with Slack** (OAuth login) an
 - Enable **Event Subscriptions** at `…/api/slack/events` (`reaction_added`, `reaction_removed`,
   `emoji_changed`, `message`).
 - Bot scopes include `users.info` (user reconciliation), reactions/emoji/history scopes, and
-  `chat:write` → `SLACK_BOT_TOKEN`. *(User-group management, when built, adds `usergroups:read`
-  + `usergroups:write`.)*
+  `chat:write` → `SLACK_BOT_TOKEN`. \*(User-group management, when built, adds `usergroups:read`
+  - `usergroups:write`.)\*
 - The bot must be invited to any channel you want to track or backfill.
 
 ## Backfill historical data
