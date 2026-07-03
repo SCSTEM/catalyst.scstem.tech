@@ -32,13 +32,13 @@ mise run cf-typegen          # regenerate worker-configuration.d.ts from wrangle
 # Backfill historical Slack reactions (requires SLACK_BOT_TOKEN)
 mise run backfill            # generate SQL + apply to local D1; `backfill staging` / `backfill prod`
 
-# Deploy (single worker; migrate → typecheck → build → wrangler deploy)
-mise run deploy              # staging
-mise run deploy:prod         # production (confirmation prompt)
+# Deploy (single worker; typecheck → build → migrate → wrangler deploy)
+mise run deploy              # staging (default); `deploy prod` confirms interactively
 ```
 
 - **Package manager is pnpm.** A system-level `minimumReleaseAge` age-gate blocks packages newer than ~7 days — NEVER disable/override it; pin to older versions if an install is blocked.
-- **Local** is the default for D1 commands. **Staging** is the default for `db:pull`. **Production** always needs an explicit `prod`/`deploy:prod` and confirms interactively.
+- **Local** is the default for D1 commands. **Staging** is the default for `db:pull` and `deploy`. **Production** always needs an explicit `prod` argument and confirms interactively.
+- **Config ownership:** structural non-secret vars (`PRODUCTION`, `SENTRY_ENVIRONMENT`) live only in `wrangler.jsonc` `vars`; runtime secrets in `wrangler secret put` / `.dev.vars`; build/deploy vars (`CLOUDFLARE_API_TOKEN`, `SENTRY_AUTH_TOKEN`, `VITE_SENTRY_DSN`) in `.dev.vars`. Table in `README.md`. Sentry is required in staging/prod, optional in dev — builds work without any Sentry credentials.
 
 ## Architecture
 
@@ -69,7 +69,7 @@ migrations/   # Drizzle migrations (wrangler's default dir)
 
 ### Client routes
 
-`/login` (Continue with Slack); the `_authed` pathless layout guards everything else (`beforeLoad` → redirect to `/login`). Leaderboard at `/reactions/{emojis,users,trends,parrots}` (+ detail routes); `/` → `/reactions/emojis`; `/admin` is lead_mentor-only. Legacy `/stats/*` paths redirect to `/reactions/*`.
+`/login` (Continue with Slack); the `_authed` pathless layout guards everything else (`beforeLoad` resolves the shared `["me"]` query via the router-context `queryClient` → redirect to `/login`). Leaderboard at `/reactions/{emojis,users,trends,parrots}` (+ detail routes); `/` → `/reactions/emojis`; `/members` is a placeholder; `/admin` is lead_mentor-only. Legacy `/stats/*` paths redirect to `/reactions/*`.
 
 ### Data model
 

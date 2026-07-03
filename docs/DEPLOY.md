@@ -12,19 +12,23 @@ All commands run from the repo root via [mise](https://mise.jdx.dev/). Use
 ### Standard deploy
 
 ```bash
-mise run deploy        # Staging
-mise run deploy:prod   # Production (asks for y/N confirmation)
+mise run deploy          # Staging (default)
+mise run deploy prod     # Production (asks for y/N confirmation)
 ```
 
-Each runs, in order:
+One parameterized task. It runs, in order:
 
-1. **Migrate** — applies D1 migrations to the target remote database.
-2. **Type-check** — `tsc --noEmit`.
-3. **Build** — `vite build` (produces the SPA bundle in `dist/client` + the Worker).
-4. **Deploy** — `wrangler deploy` (`--env staging` for staging; default env for prod).
+1. **Type-check + build** — `tsc --noEmit`, then `vite build` (SPA bundle in
+   `dist/client` + the Worker). Building first means a broken build never leaves
+   the remote schema ahead of the deployed code.
+2. **Migrate** — applies D1 migrations to the target remote database.
+3. **Deploy** — `wrangler deploy` (`--env staging` for staging; default env for prod).
 
-Migrations run before new code goes live, so the schema always matches the
-deployed Worker.
+The task exports the git short SHA as the Sentry release: `VITE_SENTRY_RELEASE`
+is baked into the SPA bundle (and used for source-map upload when
+`SENTRY_AUTH_TOKEN` is set), and `SENTRY_RELEASE` is passed to the Worker via
+`wrangler deploy --var`. Schema changes are additive, so the brief window where
+the migrated schema is ahead of the still-running old Worker is safe.
 
 ### Migrations only
 
@@ -57,10 +61,32 @@ The workflow deploys automatically with the Worker (declared in `wrangler.jsonc`
 
 ### Safety guardrails
 
-- **Local is the default** for `db:migrate:local` and `backfill`.
-- **Production requires the `:prod` task** and an interactive `y/N` confirmation.
-- Remote operations require a `CLOUDFLARE_API_TOKEN` (in `.dev.vars`) and a
-  clean git working directory.
+- **Local/staging are the defaults** — production always takes an explicit `prod`
+  argument (or `db:migrate:prod`) plus an interactive `y/N` confirmation.
+- Remote operations require a `CLOUDFLARE_API_TOKEN` (in `.dev.vars`).
+- Bare `wrangler` commands default to **production** (top-level `wrangler.jsonc`
+  config) — always pass `--env staging` when poking at staging by hand.
+
+### Upgrading a v1 (pre-v2) database
+
+v2 kept the v1 migration history (`0000`–`0004` are byte-identical) and the same D1
+database IDs, so existing staging/prod databases upgrade **in place**: a normal
+`mise run deploy` applies only the additive `0005` migration (BetterAuth tables,
+`settings`, new `users` columns). No data export/import is needed. Verified against
+a seeded v1 database — rows, aggregates, and triggers all survive.
+
+After the first v2 deploy: everyone signs in again (BetterAuth sessions start empty)
+and an admin sets the role channels at `/admin` (see "Seed the First Admin" below).
+
+If you ever need to copy v1 data into a **fresh** (already-migrated) database instead:
+
+```bash
+pnpm exec wrangler d1 export DB --remote --no-schema --output=v1-data.sql   # from the old DB
+# Drop aggregate rows — the v2 triggers on `reactions` would double-count them
+grep -Ev 'INSERT INTO "?(reaction_totals|user_emoji_counts)"?' v1-data.sql > v1-data.filtered.sql
+pnpm exec wrangler d1 execute DB --remote --file=v1-data.filtered.sql       # into the new DB
+pnpm exec wrangler d1 execute DB --remote --file=scripts/rebuild-aggregates.sql
+```
 
 ---
 
@@ -176,8 +202,8 @@ User login is BetterAuth Slack OAuth; the bot still receives events. In your
 ### 5. First Deploy
 
 ```bash
-mise run deploy        # staging
-mise run deploy:prod   # production
+mise run deploy          # staging
+mise run deploy prod     # production
 ```
 
 ### 6. Seed the First Admin (lead_mentor)

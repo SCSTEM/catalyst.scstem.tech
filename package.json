@@ -17,7 +17,6 @@
     "@radix-ui/react-slot": "^1.2.5",
     "@radix-ui/react-tabs": "^1.1.14",
     "@radix-ui/react-tooltip": "^1.2.9",
-    "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
     "@react-three/postprocessing": "^3.0.4",
     "@sentry/cloudflare": "^10.57.0",
@@ -34,7 +33,6 @@
     "hono": "^4.12.25",
     "lucide-react": "^1.18.0",
     "postprocessing": "^6.39.1",
-    "radix-ui": "^1.5.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "recharts": "^3.8.1",
@@ -65,5 +63,5 @@
     "vite": "^8.0.16",
     "wrangler": "^4.100.0"
   },
-  "packageManager": "pnpm@11.6.0"
+  "packageManager": "pnpm@11.9.0"
 }

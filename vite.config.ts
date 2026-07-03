@@ -19,16 +19,20 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
-    sentryVitePlugin({
-      org: process.env.SENTRY_ORG,
-      project: "catalyst-web",
-      authToken: process.env.SENTRY_AUTH_TOKEN,
-      release: {
-        name: process.env.CF_PAGES_COMMIT_SHA,
-        deploy: { env: getEnvironment() },
-      },
-      sourcemaps: { filesToDeleteAfterUpload: ["./dist/**/*.map"] },
-    }),
+    // Sourcemap upload only runs with Sentry credentials (deploys); a plain
+    // `vite build` needs none. Release vars are exported by `mise run deploy`.
+    process.env.SENTRY_AUTH_TOKEN
+      ? sentryVitePlugin({
+          org: process.env.SENTRY_ORG,
+          project: "catalyst-web",
+          authToken: process.env.SENTRY_AUTH_TOKEN,
+          release: {
+            name: process.env.VITE_SENTRY_RELEASE,
+            deploy: { env: process.env.VITE_SENTRY_ENVIRONMENT ?? "development" },
+          },
+          sourcemaps: { filesToDeleteAfterUpload: ["./dist/**/*.map"] },
+        })
+      : undefined,
     cloudflare(),
   ],
   build: {
@@ -36,7 +40,6 @@ export default defineConfig({
   },
   // Static assets live with the client code; copied to dist/client root on build.
   publicDir: path.resolve(import.meta.dirname, "./src/client/public"),
-  envPrefix: ["VITE_", "CF_PAGES_"],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src/client"),
@@ -45,14 +48,3 @@ export default defineConfig({
     },
   },
 });
-
-function getEnvironment(): string {
-  switch (process.env.CF_PAGES_BRANCH) {
-    case undefined:
-      return "development";
-    case "main":
-      return "production";
-    default:
-      return "staging";
-  }
-}

@@ -145,15 +145,23 @@ Run `mise tasks` for the full list. The essentials:
 | `mise run auth:generate`                   | Regenerate `src/server/db/auth-schema.ts` (BetterAuth tables — never hand-edit) |
 | `mise run cf-typegen`                      | Regenerate the `Env` type from `wrangler.jsonc`                                 |
 | `mise run backfill [local\|staging\|prod]` | Backfill historical Slack reactions                                             |
-| `mise run deploy` / `deploy:prod`          | Deploy to staging / production                                                  |
+| `mise run deploy [staging\|prod]`          | Build + migrate + deploy (prod asks for confirmation)                           |
 
 > Always use `pnpm` / `pnpm exec` — never `npm`/`npx`/`bun`. A `minimumReleaseAge` (~7-day)
 > age-gate blocks brand-new packages; never disable it — pin to an older version instead.
 
-## Secrets
+## Secrets & config
 
-Non-secret config lives in `wrangler.jsonc` (`vars`). Secrets are set per environment with
-`wrangler secret put` and, **for local dev, in `.dev.vars`** (gitignored) at the repo root:
+Every var has exactly one home:
+
+| Kind                                                                                                   | Home (single source)                                           |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| Structural, non-secret runtime vars (`PRODUCTION`, `SENTRY_ENVIRONMENT`)                               | `wrangler.jsonc` `vars` (top-level = prod; `env.staging.vars`) |
+| Runtime secrets (`BETTER_AUTH_*`, `SLACK_*`, `SENTRY_DSN`)                                             | `wrangler secret put` per env; `.dev.vars` for local dev       |
+| Build/deploy-time vars (`CLOUDFLARE_API_TOKEN`, `SENTRY_AUTH_TOKEN` / `SENTRY_ORG`, `VITE_SENTRY_DSN`) | `.dev.vars` (mise imports it, so tasks see them)               |
+
+The runtime secrets, set per environment with `wrangler secret put` and **for local dev in
+`.dev.vars`** (gitignored) at the repo root:
 
 | Secret                                    | Why                                        |
 | ----------------------------------------- | ------------------------------------------ |
@@ -190,9 +198,9 @@ mise run backfill staging    # staging D1
 mise run backfill prod       # production D1 (confirmation)
 ```
 
-Requires `SLACK_BOT_TOKEN`; remote targets also need `CLOUDFLARE_API_TOKEN` and a clean git
-tree. For on-demand single-channel backfills from inside Slack, use the `/backfill` slash
-command — it triggers a Cloudflare Workflow with automatic retries.
+Requires `SLACK_BOT_TOKEN`; remote targets also need `CLOUDFLARE_API_TOKEN`. For on-demand
+single-channel backfills from inside Slack, use the `/backfill` slash command — it triggers
+a Cloudflare Workflow with automatic retries.
 
 ## Pull remote data into local D1
 
@@ -207,10 +215,12 @@ changes layer on top. Requires `CLOUDFLARE_API_TOKEN`.
 ## Deploying
 
 ```bash
-mise run deploy        # staging (migrate → typecheck → build → wrangler deploy)
-mise run deploy:prod   # production (confirmation prompt)
+mise run deploy          # staging (typecheck → build → migrate → wrangler deploy)
+mise run deploy prod     # production (confirmation prompt)
 ```
 
-First-time production setup (D1 databases, `wrangler secret put` for each env, custom domains,
-the Slack app, and seeding the first `lead_mentor`) is not yet captured in a standalone doc —
-**a `docs/DEPLOY.md` is a known gap on the roadmap.**
+One command per environment: it type-checks and builds first (so a broken build never leaves
+the remote schema ahead of the deployed code), then migrates the target D1 and deploys. The
+deploy also stamps the git short SHA into Sentry (`SENTRY_RELEASE` for the Worker, baked-in
+release for the SPA) so errors map to a real release. See `docs/DEPLOY.md` for first-time
+setup and details.

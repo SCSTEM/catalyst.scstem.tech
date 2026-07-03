@@ -2,10 +2,10 @@
  * Print SQL that upserts the current custom Slack emoji set into `emoji_images`.
  *
  * Pipes to wrangler:
- *   bun scripts/sync-emojis.ts | bunx wrangler d1 execute DB --remote --config packages/worker/wrangler.jsonc --command -
+ *   node scripts/sync-emojis.ts | pnpm exec wrangler d1 execute DB --remote --command -
  *
  * Or just inspect:
- *   bun scripts/sync-emojis.ts
+ *   node scripts/sync-emojis.ts
  *
  * Env vars:
  *   SLACK_BOT_TOKEN  — required

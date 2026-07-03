@@ -2,7 +2,7 @@ min_version = "2025.1.0"
 
 [tools]
 node = "lts"
-pnpm = "11.9.0"
+pnpm = "11.9.0" # keep in sync with package.json "packageManager"
 
 [env]
 # Import local env vars from .dev.vars (the same file the Cloudflare Vite plugin
@@ -28,8 +28,8 @@ description = "Preview the production build locally in workerd"
 run = "pnpm exec vite preview"
 
 [tasks.typecheck]
-description = "Type-check the whole project"
-run = "pnpm exec tsc --noEmit"
+description = "Type-check the whole project (app + scripts)"
+run = ["pnpm exec tsc --noEmit", "pnpm exec tsc -p scripts --noEmit"]
 
 [tasks.lint]
 description = "Lint with oxlint"
@@ -61,9 +61,10 @@ run = "pnpm exec wrangler d1 migrations apply DB --remote --env staging"
 
 [tasks."db:migrate:prod"]
 description = "Apply D1 migrations to the production database (asks for confirmation)"
+# Prompts are POSIX (mise runs inline scripts with `sh`, which is dash on Debian/Ubuntu).
 run = '''
-read -p "Apply migrations to PRODUCTION D1? (y/N) " -n 1 -r; echo
-[[ $REPLY =~ ^[Yy]$ ]] || { echo "Aborted."; exit 1; }
+printf "Apply migrations to PRODUCTION D1? (y/N) "; read -r reply
+case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
 pnpm exec wrangler d1 migrations apply DB --remote
 '''
 
@@ -80,8 +81,8 @@ case "$env" in
   local) pnpm exec wrangler d1 execute DB --file=./backfill.sql --local -y ;;
   staging) pnpm exec wrangler d1 execute DB --file=./backfill.sql --remote --env staging -y ;;
   prod)
-    read -p "Apply backfill to PRODUCTION D1? (y/N) " -n 1 -r; echo
-    [[ $REPLY =~ ^[Yy]$ ]] || { echo "Aborted."; exit 1; }
+    printf "Apply backfill to PRODUCTION D1? (y/N) "; read -r reply
+    case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
     pnpm exec wrangler d1 execute DB --file=./backfill.sql --remote -y ;;
   *) echo "Usage: mise run backfill [local|staging|prod]" >&2; exit 1 ;;
 esac
@@ -96,8 +97,8 @@ trap 'rm -f "$dump"' EXIT
 case "$env" in
   staging) pnpm exec wrangler d1 export DB --remote --env staging --output="$dump" -y ;;
   prod)
-    read -p "Pull from PRODUCTION D1? (y/N) " -n 1 -r; echo
-    [[ $REPLY =~ ^[Yy]$ ]] || { echo "Aborted."; exit 1; }
+    printf "Pull from PRODUCTION D1? (y/N) "; read -r reply
+    case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
     pnpm exec wrangler d1 export DB --remote --output="$dump" -y ;;
   *) echo "Usage: mise run db:pull [staging|prod]" >&2; exit 1 ;;
 esac
@@ -111,21 +112,29 @@ description = "Generate the Env type from wrangler config (worker-configuration.
 run = "pnpm exec wrangler types"
 
 [tasks.deploy]
-description = "Deploy to staging: migrate + build + deploy"
-run = [
-  "pnpm exec wrangler d1 migrations apply DB --remote --env staging",
-  "pnpm exec tsc --noEmit",
-  "pnpm exec vite build",
-  "pnpm exec wrangler deploy --env staging",
-]
-
-[tasks."deploy:prod"]
-description = "Deploy to production: confirm + migrate + build + deploy"
+description = "Build + migrate + deploy [staging (default)|prod]. Prod asks for confirmation."
+# Build before migrating so a failed typecheck/build never leaves the remote DB
+# schema ahead of the deployed code. SENTRY_RELEASE ties the worker + uploaded
+# sourcemaps to the deployed commit; unquoted $wrangler_env is deliberate word
+# splitting for the optional `--env staging` pair.
 run = '''
-read -p "Deploy to PRODUCTION? (y/N) " -n 1 -r; echo
-[[ $REPLY =~ ^[Yy]$ ]] || { echo "Aborted."; exit 1; }
-pnpm exec wrangler d1 migrations apply DB --remote
-pnpm exec tsc --noEmit
-pnpm exec vite build
-pnpm exec wrangler deploy
+target="${1:-staging}"
+case "$target" in
+  staging)
+    wrangler_env="--env staging"
+    sentry_env="staging"
+    ;;
+  prod)
+    printf "Deploy to PRODUCTION? (y/N) "; read -r reply
+    case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
+    wrangler_env=""
+    sentry_env="production"
+    ;;
+  *) echo "Usage: mise run deploy [staging|prod]" >&2; exit 1 ;;
+esac
+export VITE_SENTRY_RELEASE="$(git rev-parse --short HEAD)"
+export VITE_SENTRY_ENVIRONMENT="$sentry_env"
+mise run build
+pnpm exec wrangler d1 migrations apply DB --remote $wrangler_env
+pnpm exec wrangler deploy $wrangler_env --var "SENTRY_RELEASE:$VITE_SENTRY_RELEASE"
 '''
