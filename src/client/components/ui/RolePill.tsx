@@ -6,7 +6,7 @@ const ROLE_STYLES: Record<Role, string> = {
   lead_mentor: "bg-main text-main-foreground",
   mentor: "bg-info/20 text-info",
   lead_student: "bg-warn/20 text-warn",
-  student: "bg-secondary-background text-muted-foreground",
+  student: "bg-surface-2 text-muted-foreground",
   parent: "bg-success/20 text-success",
 };
 

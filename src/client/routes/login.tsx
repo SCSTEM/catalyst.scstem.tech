@@ -32,7 +32,7 @@ function LoginScreen() {
   return (
     <div
       data-mood="loud"
-      className="bg-canvas relative flex min-h-dvh flex-col items-center justify-center"
+      className="bg-background relative flex min-h-dvh flex-col items-center justify-center"
     >
       {/* Circuit field fills the full viewport behind the card */}
       <CircuitField className="absolute inset-0" keepOutRef={cardRef} />

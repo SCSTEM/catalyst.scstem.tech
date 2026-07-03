@@ -1,11 +1,16 @@
-import { createRootRoute, HeadContent, Outlet, useRouter } from "@tanstack/react-router";
+import type { QueryClient } from "@tanstack/react-query";
+import { createRootRouteWithContext, HeadContent, Outlet, useRouter } from "@tanstack/react-router";
 import { lazy, useEffect } from "react";
 
 import { onSessionExpired } from "@/lib/api";
 
 const DevTools = import.meta.env.PROD ? () => null : lazy(() => import("@/components/DevTools"));
 
-export const Route = createRootRoute({
+export type RouterContext = {
+  queryClient: QueryClient;
+};
+
+export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
     meta: [
       { title: "Catalyst" },

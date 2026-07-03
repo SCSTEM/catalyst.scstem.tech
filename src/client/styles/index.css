@@ -47,6 +47,7 @@
   /* mood defaults (calm) — overridden by [data-mood] on subtree roots */
   --edge-width: 1px;
   --edge-color: var(--hairline);
+  --radius-mood: 10px;
   --shadow: var(--shadow-soft);
   --display-font: "Sora", sans-serif;
 
@@ -104,7 +105,7 @@ html[data-theme="light"] {
 [data-mood="loud"] {
   --edge-width: 2px;
   --edge-color: var(--loud-edge);
-  --radius-base: 6px;
+  --radius-mood: 6px;
   --shadow: 4px 4px 0 0 var(--shadow-hard);
   --display-font: "Space Grotesk", "Sora", sans-serif;
 }
@@ -112,7 +113,7 @@ html[data-theme="light"] {
 [data-mood="calm"] {
   --edge-width: 1px;
   --edge-color: var(--hairline);
-  --radius-base: 10px;
+  --radius-mood: 10px;
   --shadow: var(--shadow-soft);
   --display-font: "Sora", sans-serif;
 }
@@ -122,7 +123,7 @@ html[data-theme="light"] {
   /* palette → utilities */
   --color-background: var(--canvas);
   --color-surface: var(--surface);
-  --color-secondary-background: var(--surface-2);
+  --color-surface-2: var(--surface-2);
   --color-foreground: var(--ink);
   --color-muted: var(--surface-2);
   --color-muted-foreground: var(--ink-muted);
@@ -166,7 +167,8 @@ html[data-theme="light"] {
   --spacing-reverseBoxShadowX: -4px;
   --spacing-reverseBoxShadowY: -4px;
   --shadow-shadow: var(--shadow);
-  --radius-base: 5px;
+  /* var() reference (not a literal) so [data-mood] radius overrides apply at runtime */
+  --radius-base: var(--radius-mood);
   --font-weight-base: 500;
   --font-weight-heading: 700;
 }
@@ -180,7 +182,8 @@ html[data-theme="light"] {
     transition: background-color 400ms ease;
   }
 
-  html:has(canvas) {
+  /* Parrots page: match the document to the vaporwave scene (set by VaporwaveCanvas). */
+  html[data-vaporwave] {
     background-color: #0a061a;
   }
 

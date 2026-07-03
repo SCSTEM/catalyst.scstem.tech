@@ -1,6 +1,6 @@
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { getCurrentSeason } from "@shared/seasons";
+import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 
-import { getCurrentFrcSeason } from "@/hooks/useFrcSeasons";
 import type { ChartInterval } from "@/lib/utils";
 
 type StatsFilterContextState = {
@@ -10,29 +10,18 @@ type StatsFilterContextState = {
   setChartInterval: (chartInterval: ChartInterval) => void;
 };
 
-const StatsFiltersContext = createContext<StatsFilterContextState | undefined>({
-  frcSeason: getCurrentFrcSeason(),
-  setFrcSeason: () => {},
-  chartInterval: "week",
-  setChartInterval: () => {},
-});
+const StatsFiltersContext = createContext<StatsFilterContextState | undefined>(undefined);
 
 export function StatsFiltersProvider({ children }: { children: ReactNode }) {
-  const [frcSeason, setFrcSeason] = useState(getCurrentFrcSeason());
+  const [frcSeason, setFrcSeason] = useState(getCurrentSeason());
   const [chartInterval, setChartInterval] = useState<ChartInterval>("week");
 
-  return (
-    <StatsFiltersContext.Provider
-      value={{
-        frcSeason,
-        setFrcSeason,
-        chartInterval,
-        setChartInterval,
-      }}
-    >
-      {children}
-    </StatsFiltersContext.Provider>
+  const value = useMemo(
+    () => ({ frcSeason, setFrcSeason, chartInterval, setChartInterval }),
+    [frcSeason, chartInterval],
   );
+
+  return <StatsFiltersContext.Provider value={value}>{children}</StatsFiltersContext.Provider>;
 }
 
 export const useStatsFilters = () => {

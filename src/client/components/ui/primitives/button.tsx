@@ -13,7 +13,7 @@ const buttonVariants = cva(
           "text-main-foreground bg-main border-[length:var(--edge-width)] border-border shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none",
         noShadow: "text-main-foreground bg-main border-[length:var(--edge-width)] border-border",
         neutral:
-          "bg-secondary-background text-foreground border-[length:var(--edge-width)] border-border shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none",
+          "bg-surface-2 text-foreground border-[length:var(--edge-width)] border-border shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none",
         reverse:
           "text-main-foreground bg-main border-[length:var(--edge-width)] border-border hover:translate-x-reverseBoxShadowX hover:translate-y-reverseBoxShadowY hover:shadow-shadow",
       },

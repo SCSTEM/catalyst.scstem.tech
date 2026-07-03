@@ -1,7 +1,7 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Bloom, ChromaticAberration, EffectComposer } from "@react-three/postprocessing";
 import { BlendFunction } from "postprocessing";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { type Mesh, Object3D } from "three";
 import { useMediaQuery } from "usehooks-ts";
 
@@ -119,6 +119,15 @@ function SpotLights() {
 }
 
 export function VaporwaveCanvas() {
+  // Tint the document to match the scene while mounted (overscroll + grid overlay);
+  // styles/index.css owns the html[data-vaporwave] rule.
+  useEffect(() => {
+    document.documentElement.dataset.vaporwave = "";
+    return () => {
+      delete document.documentElement.dataset.vaporwave;
+    };
+  }, []);
+
   return (
     <Canvas
       camera={{ position: [0, 0.06, 1.1], fov: 75, near: 0.01, far: 20 }}

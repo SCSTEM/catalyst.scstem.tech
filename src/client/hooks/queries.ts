@@ -1,5 +1,5 @@
 import type { Role, SettingsInput } from "@shared/schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import DataLoader from "dataloader";
 import type { InferResponseType } from "hono/client";
 
@@ -158,14 +158,18 @@ export function useMetadata() {
 
 export type Me = InferResponseType<typeof apiClient.api.me.$get, 200>;
 
+// Shared with the router guards (_authed, /admin), which resolve identity via
+// queryClient.ensureQueryData so navigations reuse the cache instead of refetching.
+export const meQueryOptions = queryOptions({
+  queryKey: ["me"],
+  queryFn: async () => {
+    const res = await apiClient.api.me.$get();
+    return fetchJson(res);
+  },
+});
+
 export function useMe() {
-  return useQuery({
-    queryKey: ["me"],
-    queryFn: async () => {
-      const res = await apiClient.api.me.$get();
-      return fetchJson(res);
-    },
-  });
+  return useQuery(meQueryOptions);
 }
 
 export type AdminUser = InferResponseType<typeof apiClient.api.admin.users.$get, 200>[number];

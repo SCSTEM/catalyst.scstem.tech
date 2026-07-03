@@ -45,6 +45,7 @@ const statsTabOrder = ["/reactions/emojis", "/reactions/users", "/reactions/tren
 
 const router = createRouter({
   routeTree,
+  context: { queryClient },
   defaultPreload: "intent",
   defaultViewTransition: {
     types: ({ fromLocation, toLocation, pathChanged }) => {
@@ -97,7 +98,7 @@ function ErrorFallback() {
   );
 }
 
-// biome-ignore lint/style/noNonNullAssertion: root element always exists
+// root element always exists (index.html)
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Sentry.ErrorBoundary fallback={<ErrorFallback />}>

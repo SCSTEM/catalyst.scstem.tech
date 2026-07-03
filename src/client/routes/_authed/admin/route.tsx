@@ -15,20 +15,20 @@ import {
 } from "@/components/ui/primitives/select";
 import {
   type AdminUser,
+  meQueryOptions,
   useAdminSettings,
   useAdminUsers,
   useSaveAdminSettings,
   useSetRoleOverride,
 } from "@/hooks/queries";
-import { apiClient, fetchJson } from "@/lib/api";
 
 // Sentinel value for "clear the override" (Select cannot hold an empty string).
 const NO_OVERRIDE = "__none__";
 
 export const Route = createFileRoute("/_authed/admin")({
-  beforeLoad: async () => {
-    const res = await apiClient.api.me.$get();
-    const me = await fetchJson(res);
+  // The _authed parent guard has already ensured this query, so this is a cache read.
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.ensureQueryData(meQueryOptions);
     if (me.role !== "lead_mentor") {
       throw redirect({ to: "/reactions/emojis" });
     }

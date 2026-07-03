@@ -1,14 +1,6 @@
-import { useMetadata } from "@/hooks/queries";
+import { getCurrentSeason } from "@shared/seasons";
 
-/**
- * FRC seasons start in July. A date in July of year N belongs to season N+1.
- */
-export function getCurrentFrcSeason(): number {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth() + 1;
-  return month >= 7 ? year + 1 : year;
-}
+import { useMetadata } from "@/hooks/queries";
 
 export function useFrcSeasons(): string[] {
   const { data } = useMetadata();
@@ -18,10 +10,10 @@ export function useFrcSeasons(): string[] {
   }
 
   const firstReactionDate = new Date(data.firstReactionDate);
-  const lastSeason = getCurrentFrcSeason();
+  const lastSeason = getCurrentSeason();
   const seasons: string[] = [];
 
-  for (let year = firstReactionDate.getFullYear(); year <= lastSeason; year++) {
+  for (let year = firstReactionDate.getUTCFullYear(); year <= lastSeason; year++) {
     seasons.push(year.toString());
   }
 

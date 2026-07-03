@@ -3,21 +3,28 @@ import { flushSync } from "react-dom";
 import { Area, AreaChart, CartesianGrid, Cell, Label, Pie, PieChart, XAxis, YAxis } from "recharts";
 import { useMediaQuery } from "usehooks-ts";
 
-import { useCategoryData, useEmojiTrends, useUserTrends } from "@/hooks/queries";
-import { useStatsFilters } from "@/hooks/useStatsFilter";
-import { categorizeEmojis } from "@/lib/emojiCategories";
-import { type ChartInterval, capitalizeWord, chartIntervals } from "@/lib/utils";
-
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
-import type { ChartConfig } from "../ui/chart";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/primitives/card";
+import type { ChartConfig } from "@/components/ui/primitives/chart";
 import {
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-} from "../ui/chart";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
+} from "@/components/ui/primitives/chart";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/primitives/tabs";
+import { useCategoryData, useEmojiTrends, useUserTrends } from "@/hooks/queries";
+import { useStatsFilters } from "@/hooks/useStatsFilter";
+import { categorizeEmojis } from "@/lib/emojiCategories";
+import { type ChartInterval, capitalizeWord, chartIntervals } from "@/lib/utils";
+
 import { Emoji } from "./Emoji";
 
 const CHART_COLORS = [
@@ -63,7 +70,7 @@ interface TrendChartProps {
 
 function SortedTooltipContent(props: React.ComponentProps<typeof ChartTooltipContent>) {
   const sorted = props.payload
-    ? [...props.payload].sort((a, b) => {
+    ? props.payload.toSorted((a, b) => {
         const aVal = typeof a.value === "number" ? a.value : 0;
         const bVal = typeof b.value === "number" ? b.value : 0;
         if (bVal !== aVal) {
@@ -208,6 +215,33 @@ function UserTrendsChart() {
   );
 }
 
+function PieCenterLabel({
+  viewBox,
+  totalCount,
+  labelY1,
+  labelY2,
+}: {
+  // Injected by recharts when the element is passed as <Label content={...} />.
+  viewBox?: { cx?: number; cy?: number };
+  totalCount: number;
+  labelY1: number;
+  labelY2: number;
+}) {
+  if (viewBox?.cx === undefined || viewBox.cy === undefined) {
+    return null;
+  }
+  return (
+    <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="middle">
+      <tspan x={viewBox.cx} y={viewBox.cy + labelY1} className="fill-foreground text-3xl font-bold">
+        {totalCount.toLocaleString()}
+      </tspan>
+      <tspan x={viewBox.cx} y={viewBox.cy + labelY2} className="fill-muted-foreground text-sm">
+        reactions
+      </tspan>
+    </text>
+  );
+}
+
 function CategoryChart() {
   // Read the match synchronously on first render so the pie doesn't flash
   // mobile-sized on desktop before re-rendering.
@@ -269,34 +303,9 @@ function CategoryChart() {
                   <Cell key={cat.category} fill={cat.fill} />
                 ))}
                 <Label
-                  content={({ viewBox }) => {
-                    if (viewBox && "cx" in viewBox && "cy" in viewBox) {
-                      return (
-                        <text
-                          x={viewBox.cx}
-                          y={viewBox.cy}
-                          textAnchor="middle"
-                          dominantBaseline="middle"
-                        >
-                          <tspan
-                            x={viewBox.cx}
-                            y={(viewBox.cy ?? 0) + labelY1}
-                            className="fill-foreground text-3xl font-bold"
-                          >
-                            {totalCount.toLocaleString()}
-                          </tspan>
-                          <tspan
-                            x={viewBox.cx}
-                            y={(viewBox.cy ?? 0) + labelY2}
-                            className="fill-muted-foreground text-sm"
-                          >
-                            reactions
-                          </tspan>
-                        </text>
-                      );
-                    }
-                    return null;
-                  }}
+                  content={
+                    <PieCenterLabel totalCount={totalCount} labelY1={labelY1} labelY2={labelY2} />
+                  }
                 />
               </Pie>
               <ChartLegend content={<ChartLegendContent nameKey="category" />} />

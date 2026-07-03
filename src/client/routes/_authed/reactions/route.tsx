@@ -96,7 +96,7 @@ function StatsRoute() {
     };
   }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: We need activeTab as a dependency to force the layout effect to re-run
+  // activeTab is a dependency purely to re-run the effect on tab change
   useLayoutEffect(() => {
     const el = tabsScrollRef.current;
     if (!el) {

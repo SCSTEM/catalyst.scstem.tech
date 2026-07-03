@@ -1,12 +1,16 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 import { AppShell } from "@/components/layouts/AppShell";
-import { authClient } from "@/lib/auth-client";
+import { meQueryOptions } from "@/hooks/queries";
 
 export const Route = createFileRoute("/_authed")({
-  beforeLoad: async ({ location }) => {
-    const { data } = await authClient.getSession();
-    if (!data?.session || !data?.user) {
+  // Resolves identity through the query cache, so only the first navigation
+  // (or a post-401 retry) hits the network. Mid-session expiry is handled by
+  // fetchJson's 401 path → onSessionExpired.
+  beforeLoad: async ({ context, location }) => {
+    try {
+      await context.queryClient.ensureQueryData(meQueryOptions);
+    } catch {
       throw redirect({ to: "/login", search: { redirect: location.href } });
     }
   },
