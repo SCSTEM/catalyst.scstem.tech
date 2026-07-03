@@ -2,6 +2,7 @@ import { SlackApp } from "slack-cloudflare-workers";
 import {
   addEmoji,
   addReaction,
+  ensureUserProfile,
   removeEmoji,
   removeMessageReactions,
   removeReaction,
@@ -147,6 +148,15 @@ export function createSlackApp(env: Env) {
       console.log("reaction_added", payload.reaction, payload.user);
     } catch (e) {
       console.error("reaction_added: error", e);
+    }
+
+    // Users who joined after the initial backfill have no profile row. Fetch
+    // and store it on first reaction. Kept separate from the reaction insert so
+    // a profile-fetch failure never blocks recording the reaction itself.
+    try {
+      await ensureUserProfile(env.DB, env.SLACK_BOT_TOKEN, payload.user);
+    } catch (e) {
+      console.error("reaction_added: failed to ensure user profile", e);
     }
   });
 
