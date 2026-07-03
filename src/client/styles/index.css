@@ -3,25 +3,59 @@
 @import "./fonts.css";
 @import "./viewTransitions.css";
 
+/* ─── Semantic palette – dark (default) ─────────────────────────────── */
 :root {
   --font-sans: "Sora", sans-serif;
   --font-mono: "Inconsolata", monospace;
+  --font-display: "Space Grotesk", "Sora", sans-serif;
 
-  --background: oklch(23.93% 0 0);
-  --foreground: oklch(92.49% 0 0);
-  --muted: oklch(32% 0 0);
-  --muted-foreground: oklch(55% 0 0);
-  --main-foreground: oklch(0% 0 0);
-  --main: oklch(79.36% 0.1624 92.49);
+  /* canvas / surface */
+  --canvas: #16181c;
+  --surface: #1e2127;
+  --surface-2: #272b32;
+  --hairline: #363b44;
+
+  /* ink */
+  --ink: #e9ecf1;
+  --ink-muted: #97a0ad;
+  --ink-subtle: #646c79;
+
+  /* brand */
+  --brand: #facc15;
+  --brand-press: #d4a90a;
+  --brand-ink: #1c1600;
+  --brand-text: var(--brand);
+
+  /* semantic */
+  --info: #6aa6ff;
+  --warn: #fb923c;
+  --success: #36d399;
+  --danger: #ff7173;
+
+  /* signature & elevation */
+  --trace: rgba(250, 204, 21, 0.14);
+  --trace-strong: rgba(250, 204, 21, 0.5);
+  --node: #facc15;
+  --loud-edge: #5b6470;
+  --shadow-hard: #080a0d;
+  --shadow-soft: 0 1px 0 rgba(0, 0, 0, 0.4), 0 14px 30px -18px rgba(0, 0, 0, 0.8);
+
+  /* sub-accent (leaderboard easter egg — unchanged) */
   --parrot: oklch(82% 0.26 340);
   --parrot-card-bg: oklch(14% 0.05 290 / 0.5);
-  --border: oklch(0% 0 0);
-  --ring: oklch(100% 0 0);
-  --secondary-background: oklch(28% 0 0);
+
+  /* mood defaults (calm) — overridden by [data-mood] on subtree roots */
+  --edge-width: 1px;
+  --edge-color: var(--hairline);
+  --shadow: var(--shadow-soft);
+  --display-font: "Sora", sans-serif;
+
+  /* misc */
   --overlay: oklch(0% 0 0 / 0.8);
-  --shadow: 4px 4px 0px 0px var(--border);
   --grid-line: rgba(128, 128, 128, 0.2);
   --axis-line: rgba(128, 128, 128, 0.5);
+
+  /* charts */
   --chart-1: #e0b700;
   --chart-2: #7a83ff;
   --chart-3: #ff6669;
@@ -32,20 +66,89 @@
   --chart-8: #ec4899;
   --chart-9: #14b8a6;
   --chart-10: #6366f1;
-  --destructive: #ff6669;
 }
 
+/* ─── Light theme ────────────────────────────────────────────────────── */
+html[data-theme="light"] {
+  --canvas: #f3f5f7;
+  --surface: #ffffff;
+  --surface-2: #eaedf1;
+  --hairline: #d3d9e0;
+
+  --ink: #1b2430;
+  --ink-muted: #586472;
+  --ink-subtle: #8b95a2;
+
+  --brand-press: #d8a900;
+  --brand-ink: #2a2100;
+  --brand-text: #a16207;
+
+  --info: #2563eb;
+  --warn: #ea580c;
+  --success: #16a34a;
+  --danger: #e11d48;
+
+  --trace: rgba(27, 36, 48, 0.06);
+  --trace-strong: rgba(37, 99, 235, 0.35);
+  --node: #2563eb;
+  --loud-edge: #141a22;
+  --shadow-hard: #141a22;
+  --shadow-soft: 0 1px 2px rgba(20, 30, 45, 0.07), 0 12px 26px -16px rgba(20, 30, 45, 0.22);
+
+  --parrot-card-bg: oklch(96% 0.02 270 / 0.8);
+  --grid-line: rgba(0, 0, 0, 0.08);
+  --axis-line: rgba(0, 0, 0, 0.25);
+}
+
+/* ─── Mood multipliers ───────────────────────────────────────────────── */
+[data-mood="loud"] {
+  --edge-width: 2px;
+  --edge-color: var(--loud-edge);
+  --radius-base: 6px;
+  --shadow: 4px 4px 0 0 var(--shadow-hard);
+  --display-font: "Space Grotesk", "Sora", sans-serif;
+}
+
+[data-mood="calm"] {
+  --edge-width: 1px;
+  --edge-color: var(--hairline);
+  --radius-base: 10px;
+  --shadow: var(--shadow-soft);
+  --display-font: "Sora", sans-serif;
+}
+
+/* ─── Tailwind bridge ────────────────────────────────────────────────── */
 @theme inline {
-  --color-main: var(--main);
-  --color-background: var(--background);
-  --color-secondary-background: var(--secondary-background);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-main-foreground: var(--main-foreground);
-  --color-border: var(--border);
+  /* palette → utilities */
+  --color-background: var(--canvas);
+  --color-surface: var(--surface);
+  --color-secondary-background: var(--surface-2);
+  --color-foreground: var(--ink);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-hairline: var(--hairline);
+
+  --color-main: var(--brand);
+  --color-main-foreground: var(--brand-ink);
+  --color-brand-text: var(--brand-text);
+
+  --color-info: var(--info);
+  --color-warn: var(--warn);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+
+  --color-border: var(--edge-color);
+  --color-ring: var(--info);
   --color-overlay: var(--overlay);
-  --color-ring: var(--ring);
+  --color-node: var(--node);
+  --color-trace: var(--trace);
+
+  --color-parrot: var(--parrot);
+  --color-parrot-card-bg: var(--parrot-card-bg);
+  --color-destructive: var(--danger);
+
+  /* charts */
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -56,23 +159,19 @@
   --color-chart-8: var(--chart-8);
   --color-chart-9: var(--chart-9);
   --color-chart-10: var(--chart-10);
-  --color-parrot: var(--parrot);
-  --color-parrot-card-bg: var(--parrot-card-bg);
-  --color-destructive: var(--destructive);
 
+  /* shadow, spacing, type */
   --spacing-boxShadowX: 4px;
   --spacing-boxShadowY: 4px;
   --spacing-reverseBoxShadowX: -4px;
   --spacing-reverseBoxShadowY: -4px;
-  --radius-base: 5px;
   --shadow-shadow: var(--shadow);
+  --radius-base: 5px;
   --font-weight-base: 500;
   --font-weight-heading: 700;
 }
 
 @layer base {
-  /* Solid bg-color on html serves as the iOS 26 Liquid Glass sample fallback
-     and as the rubber-band/overscroll color. */
   html {
     @apply bg-background;
     font-size: 100%;
@@ -81,20 +180,10 @@
     transition: background-color 400ms ease;
   }
 
-  /* Parrots route renders an animated canvas; match the html bg to its
-     dark navy so Safari's chrome tint and any safe-area zones blend in.
-     Reverts automatically when the route unmounts. */
   html:has(canvas) {
     background-color: #0a061a;
   }
 
-  /* Fixed-position pseudo paints the grid pattern. It always covers the
-     visual viewport (including the iOS safe area with viewport-fit=cover),
-     regardless of html's intrinsic height or whether the page is scrollable.
-     It sits at z-index: -1 so it's behind everything but above the html bg —
-     the parrot page's canvas (z-index: -2 inside #root's stacking context)
-     still paints above it because #root's stacking context lives at z-index
-     auto in the document. */
   html::before {
     content: "";
     position: fixed;

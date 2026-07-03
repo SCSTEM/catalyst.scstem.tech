@@ -1,4 +1,4 @@
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/primitives/tooltip";
 import { useSlackCustomEmojis } from "@/hooks/queries";
 import { resolveEmojiUnicode } from "@/lib/emoji";
 

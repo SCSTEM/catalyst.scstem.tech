@@ -1,9 +1,10 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useRef } from "react";
 import { z } from "zod";
 
-import { StatsLayout } from "@/components/layouts/StatsLayout";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { CircuitField } from "@/components/CircuitField";
+import { Button } from "@/components/ui/primitives/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/primitives/card";
 import { authClient, signInWithSlack } from "@/lib/auth-client";
 
 const loginSearchSchema = z.object({
@@ -26,17 +27,38 @@ export const Route = createFileRoute("/login")({
 
 function LoginScreen() {
   const { redirect: redirectTo } = Route.useSearch();
+  const cardRef = useRef<HTMLDivElement>(null);
 
   return (
-    <StatsLayout title="Catalyst">
-      <Card className="mx-auto max-w-sm p-8">
-        <div className="flex flex-col items-center gap-6">
-          <p className="text-muted-foreground text-center text-sm">Sign in to continue</p>
-          <Button className="w-full" onClick={() => signInWithSlack(redirectTo ?? "/")}>
-            Continue with Slack
-          </Button>
-        </div>
-      </Card>
-    </StatsLayout>
+    <div
+      data-mood="loud"
+      className="bg-canvas relative flex min-h-dvh flex-col items-center justify-center"
+    >
+      {/* Circuit field fills the full viewport behind the card */}
+      <CircuitField className="absolute inset-0" keepOutRef={cardRef} />
+
+      {/* Sign-in card */}
+      <div ref={cardRef} className="relative z-10 w-full max-w-sm px-4">
+        <Card className="p-8">
+          <CardHeader className="px-0 pt-0">
+            <div className="mb-2 flex items-center gap-2">
+              <span
+                className="flex size-8 items-center justify-center rounded-full text-sm font-bold"
+                style={{ backgroundColor: "var(--node)", color: "var(--brand-ink)" }}
+              >
+                ◉
+              </span>
+              <CardTitle className="font-heading text-brand-text text-2xl">Catalyst</CardTitle>
+            </div>
+            <p className="text-muted-foreground text-sm">SC2 team hub — sign in to continue.</p>
+          </CardHeader>
+          <CardContent className="px-0 pb-0">
+            <Button className="w-full" onClick={() => signInWithSlack(redirectTo ?? "/")}>
+              Continue with Slack
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 }

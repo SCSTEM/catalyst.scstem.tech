@@ -1,5 +1,5 @@
 import { Emoji } from "@/components/stats/Emoji";
-import { Card } from "@/components/ui/card";
+import { Card } from "@/components/ui/primitives/card";
 import { useEmojiProfile } from "@/hooks/queries";
 
 const DASH = "—";

@@ -4,15 +4,15 @@ import { type FormEvent, useState } from "react";
 
 import { Avatar } from "@/components/Avatar";
 import { StatsLayout } from "@/components/layouts/StatsLayout";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/primitives/button";
+import { Card } from "@/components/ui/primitives/card";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/primitives/select";
 import {
   type AdminUser,
   useAdminSettings,
@@ -58,7 +58,7 @@ function UsersTable() {
     return <p className="text-muted-foreground text-center">Loading...</p>;
   }
   if (error) {
-    return <p className="text-center text-red-400">{error.message}</p>;
+    return <p className="text-danger text-center">{error.message}</p>;
   }
   if (!users?.length) {
     return <p className="text-muted-foreground text-center">No users yet</p>;
@@ -128,7 +128,7 @@ function SettingsForm() {
     return <p className="text-muted-foreground text-center">Loading...</p>;
   }
   if (error) {
-    return <p className="text-center text-red-400">{error.message}</p>;
+    return <p className="text-danger text-center">{error.message}</p>;
   }
 
   return <SettingsFields settings={settings} onSave={saveSettings.mutate} />;
@@ -205,7 +205,7 @@ function ChannelField({
         type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="rounded-base border-border bg-main font-base text-main-foreground h-10 w-full border-2 px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 focus-visible:outline-hidden"
+        className="rounded-base border-border bg-main font-base text-main-foreground focus-visible:ring-info focus-visible:ring-offset-surface h-10 w-full border-[length:var(--edge-width)] px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
       />
     </label>
   );

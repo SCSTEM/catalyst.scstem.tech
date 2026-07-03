@@ -7,8 +7,8 @@ import { useMediaQuery } from "usehooks-ts";
 
 import { StatsLayout } from "@/components/layouts/StatsLayout";
 import { Emoji } from "@/components/stats/Emoji";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/primitives/button";
+import { Card } from "@/components/ui/primitives/card";
 import {
   Select,
   SelectContent,
@@ -16,8 +16,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+} from "@/components/ui/primitives/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/primitives/tabs";
 import { useSlackCustomEmojis } from "@/hooks/queries";
 import { useFrcSeasons } from "@/hooks/useFrcSeasons";
 import { StatsFiltersProvider, useStatsFilters } from "@/hooks/useStatsFilter";
@@ -128,102 +128,104 @@ function StatsRoute() {
   };
 
   return (
-    <StatsLayout title="Emoji Leaderboard 😎">
-      <Tabs
-        value={activeTab}
-        onValueChange={(value) => {
-          const tab = tabs.find((t) => t.value === value);
-          if (tab) {
-            navigate({ to: tab.to });
-          }
-        }}
-        className="flex flex-col gap-4 md:gap-6"
-      >
-        <div className="flex h-14 gap-2 md:gap-4" style={{ viewTransitionName: "tabs-bar" }}>
-          <TabsList className="h-full min-w-0 flex-1">
-            <div
-              ref={tabsScrollRef}
-              className="flex h-full w-full [scrollbar-width:none] overflow-x-auto md:overflow-visible [&::-webkit-scrollbar]:hidden"
-              style={{
-                maskImage: tabsMaskImage,
-                WebkitMaskImage: tabsMaskImage,
-              }}
+    <div data-mood="loud">
+      <StatsLayout title="Emoji Leaderboard 😎">
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => {
+            const tab = tabs.find((t) => t.value === value);
+            if (tab) {
+              navigate({ to: tab.to });
+            }
+          }}
+          className="flex flex-col gap-4 md:gap-6"
+        >
+          <div className="flex h-14 gap-2 md:gap-4" style={{ viewTransitionName: "tabs-bar" }}>
+            <TabsList className="h-full min-w-0 flex-1">
+              <div
+                ref={tabsScrollRef}
+                className="flex h-full w-full [scrollbar-width:none] overflow-x-auto md:overflow-visible [&::-webkit-scrollbar]:hidden"
+                style={{
+                  maskImage: tabsMaskImage,
+                  WebkitMaskImage: tabsMaskImage,
+                }}
+              >
+                {tabs.map((tab) => (
+                  <TabsTrigger key={tab.value} value={tab.value} className="h-full flex-1">
+                    {tab.label}
+                  </TabsTrigger>
+                ))}
+              </div>
+            </TabsList>
+            <Button
+              asChild
+              size="icon"
+              className="my-auto size-13 shrink-0 p-0"
+              style={{ viewTransitionName: "parrot-button" }}
             >
-              {tabs.map((tab) => (
-                <TabsTrigger key={tab.value} value={tab.value} className="h-full flex-1">
-                  {tab.label}
-                </TabsTrigger>
-              ))}
-            </div>
-          </TabsList>
-          <Button
-            asChild
-            size="icon"
-            className="my-auto size-13 shrink-0 p-0"
-            style={{ viewTransitionName: "parrot-button" }}
+              <Link to="/reactions/parrots">
+                <Emoji name={"60fps_parrot"} size={55} hideTooltip />
+              </Link>
+            </Button>
+          </div>
+          <Card
+            className={cn("p-0", isMobile && "mb-12")}
+            style={{ viewTransitionName: "stats-card" }}
           >
-            <Link to="/reactions/parrots">
-              <Emoji name={"60fps_parrot"} size={55} hideTooltip />
-            </Link>
+            <div className="p-2 md:p-4" style={{ viewTransitionName: "stats-card-body" }}>
+              <Outlet />
+            </div>
+          </Card>
+        </Tabs>
+
+        <div className="fixed right-2 bottom-2 z-50 flex h-10 gap-2 md:right-6 md:bottom-6">
+          {isMobile && (activeTab === "users" || activeTab === "trends") ? (
+            <Select value={chartInterval} onValueChange={setChartInterval}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectLabel>Chart Interval</SelectLabel>
+                  {chartIntervals.map((interval) => (
+                    <SelectItem key={interval} value={interval}>
+                      {capitalizeWord(interval)}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          ) : null}
+
+          {seasons.length > 1 ? (
+            <Select value={frcSeason.toString()} onValueChange={(v) => setFrcSeason(Number(v))}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectLabel>FRC Season</SelectLabel>
+                  {seasons.map((season) => (
+                    <SelectItem key={season} value={season.toString()}>
+                      {season}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          ) : null}
+
+          <Button
+            size="icon"
+            className="shrink-0"
+            style={{ viewTransitionName: "refresh-btn" }}
+            disabled={isRefreshing}
+            onClick={handleRefresh}
+          >
+            <RefreshCw className={isRefreshing ? "animate-spin" : ""} />
           </Button>
         </div>
-        <Card
-          className={cn("p-0", isMobile && "mb-12")}
-          style={{ viewTransitionName: "stats-card" }}
-        >
-          <div className="p-2 md:p-4" style={{ viewTransitionName: "stats-card-body" }}>
-            <Outlet />
-          </div>
-        </Card>
-      </Tabs>
-
-      <div className="fixed right-2 bottom-2 z-50 flex h-10 gap-2 md:right-6 md:bottom-6">
-        {isMobile && (activeTab === "users" || activeTab === "trends") ? (
-          <Select value={chartInterval} onValueChange={setChartInterval}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectLabel>Chart Interval</SelectLabel>
-                {chartIntervals.map((interval) => (
-                  <SelectItem key={interval} value={interval}>
-                    {capitalizeWord(interval)}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        ) : null}
-
-        {seasons.length > 1 ? (
-          <Select value={frcSeason.toString()} onValueChange={(v) => setFrcSeason(Number(v))}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectLabel>FRC Season</SelectLabel>
-                {seasons.map((season) => (
-                  <SelectItem key={season} value={season.toString()}>
-                    {season}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        ) : null}
-
-        <Button
-          size="icon"
-          className="shrink-0"
-          style={{ viewTransitionName: "refresh-btn" }}
-          disabled={isRefreshing}
-          onClick={handleRefresh}
-        >
-          <RefreshCw className={isRefreshing ? "animate-spin" : ""} />
-        </Button>
-      </div>
-    </StatsLayout>
+      </StatsLayout>
+    </div>
   );
 }

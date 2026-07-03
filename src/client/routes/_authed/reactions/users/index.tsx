@@ -21,7 +21,7 @@ function UsersPage() {
     return <p className="text-muted-foreground text-center">Loading...</p>;
   }
   if (error) {
-    return <p className="text-center text-red-400">{error.message}</p>;
+    return <p className="text-danger text-center">{error.message}</p>;
   }
   if (!data?.length) {
     return <p className="text-muted-foreground text-center">No reactors yet</p>;

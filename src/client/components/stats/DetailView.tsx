@@ -2,7 +2,7 @@ import { useCanGoBack, useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/primitives/button";
 
 type DetailViewProps = {
   icon: ReactNode;
@@ -54,7 +54,7 @@ export function DetailView({
       {loading ? (
         <p className="text-muted-foreground text-center">Loading...</p>
       ) : error ? (
-        <p className="text-center text-red-400">{error}</p>
+        <p className="text-danger text-center">{error}</p>
       ) : isEmpty ? (
         <p className="text-muted-foreground text-center">{emptyMessage}</p>
       ) : null}
