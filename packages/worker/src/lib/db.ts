@@ -1,7 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { emojiImages, reactions } from "../db/schema";
+import { emojiImages, reactions, users } from "../db/schema";
 import { isRateLimited } from "./buzzkill";
+import { slackApi } from "./slack-api";
 
 type ReactionEvent = {
   userId: string;
@@ -26,6 +27,49 @@ export async function addReaction(d1: D1Database, event: ReactionEvent) {
   // Aggregates (reaction_totals, user_emoji_counts) are maintained by
   // SQLite triggers on `reactions` — see migration 0003.
   await db.insert(reactions).values(event).onConflictDoNothing();
+}
+
+/**
+ * Ensure a user profile exists in the `users` table. Profiles are seeded in
+ * bulk during backfill, so users who joined the workspace afterward have no
+ * row. When we first see a reaction from such a user, fetch their profile from
+ * Slack and insert it. Existing rows are left untouched (a no-op fast path).
+ */
+export async function ensureUserProfile(
+  d1: D1Database,
+  token: string,
+  userId: string,
+) {
+  const db = drizzle(d1);
+
+  const existing = await db
+    .select({ userId: users.userId })
+    .from(users)
+    .where(eq(users.userId, userId))
+    .limit(1);
+  if (existing.length > 0) {
+    return;
+  }
+
+  const res = await slackApi<{
+    user: {
+      profile: {
+        display_name?: string;
+        real_name?: string;
+        image_72?: string;
+      };
+    };
+  }>(token, "users.info", { user: userId });
+  const profile = res.user.profile;
+
+  await db
+    .insert(users)
+    .values({
+      userId,
+      displayName: profile.display_name || profile.real_name || "",
+      avatarUrl: profile.image_72 || "",
+    })
+    .onConflictDoNothing();
 }
 
 export async function addEmoji(d1: D1Database, name: string, imageUrl: string) {
