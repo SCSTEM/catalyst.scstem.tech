@@ -8,6 +8,9 @@ import { syncRoles } from "./slack/roleSync";
 export { BackfillChannelWorkflow } from "./workflows/backfill-channel";
 export type { ApiType } from "./app";
 
+// Module-global caching is safe here (unlike auth, which must be per-request):
+// bindings are stable for an isolate's lifetime and the Slack app only reads
+// env at construction.
 let slackApp: ReturnType<typeof createSlackApp>;
 
 const handler = {
@@ -35,7 +38,7 @@ const handler = {
     // Hourly: refresh Slack-derived roles from channel membership.
     ctx.waitUntil(
       (async () => {
-        const db = createDb(env);
+        const db = createDb(env.DB);
         try {
           await syncRoles(env, db);
         } catch (err) {

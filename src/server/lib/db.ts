@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 
+import { createDb } from "../db/client";
 import { emojiImages, reactions, users } from "../db/schema";
 import { isRateLimited } from "./buzzkill";
 import { slackApi } from "./slack-api";
@@ -13,7 +13,7 @@ type ReactionEvent = {
 };
 
 export async function addReaction(d1: D1Database, event: ReactionEvent) {
-  const db = drizzle(d1);
+  const db = createDb(d1);
 
   if (await isRateLimited(db, event.userId, event.channelId)) {
     console.warn("reaction rate-limited", {
@@ -37,7 +37,7 @@ export async function addReaction(d1: D1Database, event: ReactionEvent) {
  * Slack and insert it. Existing rows are left untouched (a no-op fast path).
  */
 export async function ensureUserProfile(d1: D1Database, token: string, userId: string) {
-  const db = drizzle(d1);
+  const db = createDb(d1);
 
   const existing = await db
     .select({ userId: users.userId })
@@ -70,7 +70,7 @@ export async function ensureUserProfile(d1: D1Database, token: string, userId: s
 }
 
 export async function addEmoji(d1: D1Database, name: string, imageUrl: string) {
-  const db = drizzle(d1);
+  const db = createDb(d1);
   await db
     .insert(emojiImages)
     .values({ name, imageUrl })
@@ -81,12 +81,12 @@ export async function addEmoji(d1: D1Database, name: string, imageUrl: string) {
 }
 
 export async function removeEmoji(d1: D1Database, name: string) {
-  const db = drizzle(d1);
+  const db = createDb(d1);
   await db.delete(emojiImages).where(eq(emojiImages.name, name));
 }
 
 export async function renameEmoji(d1: D1Database, oldName: string, newName: string) {
-  const db = drizzle(d1);
+  const db = createDb(d1);
   // Atomic delete-then-insert: the batch runs in a single implicit transaction.
   // Use onConflictDoUpdate on the insert in case newName already exists.
   const [deleted] = await db
@@ -109,7 +109,7 @@ export async function renameEmoji(d1: D1Database, oldName: string, newName: stri
 }
 
 export async function removeMessageReactions(d1: D1Database, channelId: string, messageTs: string) {
-  const db = drizzle(d1);
+  const db = createDb(d1);
   // Aggregates cascade via the AFTER DELETE trigger on `reactions`.
   await db
     .delete(reactions)
@@ -117,7 +117,7 @@ export async function removeMessageReactions(d1: D1Database, channelId: string, 
 }
 
 export async function removeReaction(d1: D1Database, event: ReactionEvent) {
-  const db = drizzle(d1);
+  const db = createDb(d1);
   // Aggregates cascade via the AFTER DELETE trigger on `reactions`.
   await db
     .delete(reactions)

@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { effectiveRole, roleOverrideSchema, type Role, settingsSchema } from "@shared/schemas";
+import { effectiveRole, roleOverrideSchema, settingsSchema } from "@shared/schemas";
 import { and, asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 
@@ -25,8 +25,8 @@ export const adminRoute = new Hono<AppEnv>()
         avatarUrl: u.avatarUrl,
         email: u.email,
         role: effectiveRole({
-          slackRole: u.slackRole as Role | null,
-          roleOverride: u.roleOverride as Role | null,
+          slackRole: u.slackRole,
+          roleOverride: u.roleOverride,
         }),
         slackRole: u.slackRole,
         roleOverride: u.roleOverride,

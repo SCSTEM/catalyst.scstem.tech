@@ -1,14 +1,14 @@
 import { zValidator } from "@hono/zod-validator";
 import { inArray } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { cache } from "hono/cache";
 
 import { reactions, users } from "../db/schema";
 import { getReactionTrendSeries } from "../lib/stats";
+import type { AppEnv } from "../middleware/auth";
 import { trendsQuery } from "./validation";
 
-export const analyticsRoute = new Hono<{ Bindings: Env }>()
+export const analyticsRoute = new Hono<AppEnv>()
   .use(
     "/*",
     cache({
@@ -19,7 +19,7 @@ export const analyticsRoute = new Hono<{ Bindings: Env }>()
   // /analytics/emoji-trends?period=P&limit=N&season=S - per-period reaction
   // counts for the top N emojis in the season.
   .get("/emoji-trends", zValidator("query", trendsQuery), async (c) => {
-    const db = drizzle(c.env.DB);
+    const db = c.get("db");
     const { period, limit, season } = c.req.valid("query");
 
     const { keys, series } = await getReactionTrendSeries(db, reactions.emoji, {
@@ -33,7 +33,7 @@ export const analyticsRoute = new Hono<{ Bindings: Env }>()
   // /analytics/user-trends?period=P&limit=N&season=S - per-period reaction
   // counts for the top N users in the season, with display metadata.
   .get("/user-trends", zValidator("query", trendsQuery), async (c) => {
-    const db = drizzle(c.env.DB);
+    const db = c.get("db");
     const { period, limit, season } = c.req.valid("query");
 
     const { keys, series } = await getReactionTrendSeries(db, reactions.userId, {

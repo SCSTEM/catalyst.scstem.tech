@@ -1,3 +1,4 @@
+import type { Role } from "@shared/schemas";
 import { sql } from "drizzle-orm";
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
@@ -48,17 +49,17 @@ export const userEmojiCounts = sqliteTable(
 /**
  * The canonical record of any Slack person we know about — seen reacting, synced
  * from a channel, or logged in. Reaction subjects who never authenticate simply
- * have a null role. `slack_role`/`role_override` hold the 5-role enum values (see
- * src/shared/schemas.ts); kept as plain text so drizzle-kit needs no cross-module
- * import. Resolve the effective role with `effectiveRole()`.
+ * have a null role. `slack_role`/`role_override` hold the 5-role enum values
+ * (`.$type<Role>()` is compile-time only — plain text on disk). Resolve the
+ * effective role with `effectiveRole()`.
  */
 export const users = sqliteTable("users", {
   userId: text("user_id").primaryKey(),
   displayName: text("display_name").notNull().default(""),
   avatarUrl: text("avatar_url").notNull().default(""),
   email: text("email"),
-  slackRole: text("slack_role"),
-  roleOverride: text("role_override"),
+  slackRole: text("slack_role").$type<Role>(),
+  roleOverride: text("role_override").$type<Role>(),
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   lastSyncedAt: text("last_synced_at"),
   updatedAt: text("updated_at")

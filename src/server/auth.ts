@@ -14,7 +14,7 @@ export function createAuth(env: Env) {
     basePath: "/api/auth",
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
-    database: drizzleAdapter(createDb(env), { provider: "sqlite", schema }),
+    database: drizzleAdapter(createDb(env.DB), { provider: "sqlite", schema }),
     // Disabled pending the Workers session-refresh fix (better-auth#4203).
     session: { cookieCache: { enabled: false } },
     socialProviders: {

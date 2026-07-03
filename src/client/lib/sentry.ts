@@ -10,8 +10,9 @@ export function initSentry(router: AnyRouter) {
     Sentry.init({
       enabled: sentryEnabled,
       dsn: SENTRY_DSN,
-      environment: getEnvironment(),
-      release: import.meta.env.CF_PAGES_COMMIT_SHA || undefined,
+      // Both vars are baked in by `mise run deploy`; a dev build has neither.
+      environment: import.meta.env.VITE_SENTRY_ENVIRONMENT ?? "development",
+      release: import.meta.env.VITE_SENTRY_RELEASE,
       sendDefaultPii: true,
       tracesSampleRate: 0.25,
       integrations: [
@@ -28,16 +29,5 @@ export function initSentry(router: AnyRouter) {
         return event;
       },
     });
-  }
-}
-
-function getEnvironment(): string {
-  switch (import.meta.env.CF_PAGES_BRANCH) {
-    case undefined:
-      return "development";
-    case "main":
-      return "production";
-    default:
-      return "staging";
   }
 }

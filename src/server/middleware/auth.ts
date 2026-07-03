@@ -59,7 +59,7 @@ async function resolvePerson(db: DB, userId: string, user: SessionUser): Promise
 
 /** Attaches db, auth, the current user, their `users` record, and effective role. */
 export const withContext: MiddlewareHandler<AppEnv> = async (c, next) => {
-  const db = createDb(c.env);
+  const db = createDb(c.env.DB);
   const auth = createAuth(c.env);
   c.set("db", db);
   c.set("auth", auth);
@@ -77,8 +77,8 @@ export const withContext: MiddlewareHandler<AppEnv> = async (c, next) => {
     "role",
     person
       ? effectiveRole({
-          slackRole: person.slackRole as Role | null,
-          roleOverride: person.roleOverride as Role | null,
+          slackRole: person.slackRole,
+          roleOverride: person.roleOverride,
         })
       : null,
   );

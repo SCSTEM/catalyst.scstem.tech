@@ -1,6 +1,6 @@
 import { and, count, eq, gte, sql } from "drizzle-orm";
-import type { DrizzleD1Database } from "drizzle-orm/d1";
 
+import type { DB } from "../db/client";
 import { reactions } from "../db/schema";
 
 /** Maximum reactions a user can add within the window before being rate-limited. */
@@ -14,11 +14,7 @@ export const BUZZKILL_WINDOW_SECONDS = 60;
  * Returns true if the user has added >= BUZZKILL_THRESHOLD reactions
  * within the last BUZZKILL_WINDOW_SECONDS seconds in this channel.
  */
-export async function isRateLimited(
-  db: DrizzleD1Database,
-  userId: string,
-  channelId: string,
-): Promise<boolean> {
+export async function isRateLimited(db: DB, userId: string, channelId: string): Promise<boolean> {
   // strftime normalizes both `created_at` formats on disk:
   //   live inserts → 'YYYY-MM-DD HH:MM:SS' (from `datetime('now')`)
   //   backfill     → ISO 8601 'YYYY-MM-DDTHH:MM:SS.sssZ'

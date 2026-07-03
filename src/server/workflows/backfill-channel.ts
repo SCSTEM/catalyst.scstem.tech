@@ -1,8 +1,8 @@
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import { count } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 
+import { createDb } from "../db/client";
 import { reactions, reactionTotals, userEmojiCounts } from "../db/schema";
 import { slackApi } from "../lib/slack-api";
 
@@ -78,7 +78,7 @@ export class BackfillChannelWorkflow extends WorkflowEntrypoint<Env, BackfillPar
 
         // Write this page's reactions to D1 immediately
         if (pageReactions.length > 0) {
-          const db = drizzle(this.env.DB);
+          const db = createDb(this.env.DB);
           // D1 caps each statement at 100 bound parameters. With 5 columns ×
           // 16 rows = 80 bound params, this leaves headroom (20 params) for
           // adding a column to the reactions schema without silently breaking
@@ -119,7 +119,7 @@ export class BackfillChannelWorkflow extends WorkflowEntrypoint<Env, BackfillPar
     // ── Rebuild aggregate tables ──
 
     await step.do("rebuild-aggregates", async () => {
-      const db = drizzle(this.env.DB);
+      const db = createDb(this.env.DB);
 
       const emojiCounts = db
         .select({ emoji: reactions.emoji, count: count().as("count") })

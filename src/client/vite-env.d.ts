@@ -2,8 +2,8 @@
 
 interface ImportMetaEnv {
   readonly VITE_SENTRY_DSN?: string;
-  readonly CF_PAGES_BRANCH?: string;
-  readonly CF_PAGES_COMMIT_SHA?: string;
+  readonly VITE_SENTRY_ENVIRONMENT?: string;
+  readonly VITE_SENTRY_RELEASE?: string;
 }
 
 interface ImportMeta {

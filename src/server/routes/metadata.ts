@@ -1,11 +1,11 @@
 import { min } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 
 import { reactions } from "../db/schema";
+import type { AppEnv } from "../middleware/auth";
 
-export const metadataRoute = new Hono<{ Bindings: Env }>().get("/", async (c) => {
-  const db = drizzle(c.env.DB);
+export const metadataRoute = new Hono<AppEnv>().get("/", async (c) => {
+  const db = c.get("db");
 
   const result = (
     await db.select({ firstReactionDate: min(reactions.createdAt) }).from(reactions)

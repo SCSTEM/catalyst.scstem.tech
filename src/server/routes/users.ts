@@ -1,10 +1,10 @@
 import { zValidator } from "@hono/zod-validator";
 import { and, count, desc, inArray, lte, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 
 import { reactions, users } from "../db/schema";
-import { seasonCondition } from "../util";
+import { seasonCondition } from "../lib/seasons";
+import type { AppEnv } from "../middleware/auth";
 import { idsLimitSeasonQuery } from "./validation";
 
 type UserEmojis = {
@@ -12,11 +12,11 @@ type UserEmojis = {
   emojis: Array<{ emoji: string; count: number }>;
 };
 
-export const usersRoute = new Hono<{ Bindings: Env }>()
+export const usersRoute = new Hono<AppEnv>()
 
   // /users/emojis?ids=userid1,userid2,...&limit=N&season=S - top N emojis for each user, season-scoped. Emoji includes name and count.
   .get("/emojis", zValidator("query", idsLimitSeasonQuery), async (c) => {
-    const db = drizzle(c.env.DB);
+    const db = c.get("db");
     const { ids, limit, season } = c.req.valid("query");
 
     // Top `limit` emoji per user, season-scoped.

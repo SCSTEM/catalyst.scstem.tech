@@ -1,8 +1,8 @@
 import { and, count, desc, inArray, sql } from "drizzle-orm";
-import type { DrizzleD1Database } from "drizzle-orm/d1";
 
+import type { DB } from "../db/client";
 import { reactions } from "../db/schema";
-import { seasonCondition } from "../util";
+import { seasonCondition } from "./seasons";
 
 /** A `reactions` column the stats helpers can group by. */
 type GroupColumn = typeof reactions.emoji | typeof reactions.userId;
@@ -16,12 +16,7 @@ const bucketExpr = {
 export type Period = keyof typeof bucketExpr;
 
 /** Top `limit` values of `groupCol` by reaction count within a season. */
-export function getTopReactionCounts(
-  db: DrizzleD1Database,
-  groupCol: GroupColumn,
-  season: number,
-  limit: number,
-) {
+export function getTopReactionCounts(db: DB, groupCol: GroupColumn, season: number, limit: number) {
   return db
     .select({ key: groupCol, count: count() })
     .from(reactions)
@@ -37,7 +32,7 @@ export function getTopReactionCounts(
  * (zero-filled) so stacked chart areas have a continuous baseline.
  */
 export async function getReactionTrendSeries(
-  db: DrizzleD1Database,
+  db: DB,
   groupCol: GroupColumn,
   opts: { season: number; period: Period; limit: number },
 ) {

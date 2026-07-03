@@ -1,17 +1,17 @@
 import { zValidator } from "@hono/zod-validator";
 import { count, desc, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 
 import { reactions, users } from "../db/schema";
+import { seasonCondition } from "../lib/seasons";
 import { getTopReactionCounts } from "../lib/stats";
-import { seasonCondition } from "../util";
+import type { AppEnv } from "../middleware/auth";
 import { limitSeasonQuery } from "./validation";
 
-export const rankingsRoute = new Hono<{ Bindings: Env }>()
+export const rankingsRoute = new Hono<AppEnv>()
   // /rankings/emojis?limit=N&season=S - top N emojis by reaction count.
   .get("/emojis", zValidator("query", limitSeasonQuery), async (c) => {
-    const db = drizzle(c.env.DB);
+    const db = c.get("db");
     const { limit, season } = c.req.valid("query");
 
     const ranked = await getTopReactionCounts(db, reactions.emoji, season, limit);
@@ -20,7 +20,7 @@ export const rankingsRoute = new Hono<{ Bindings: Env }>()
   })
   // /rankings/users?limit=N&season=S - top N users by reaction count.
   .get("/users", zValidator("query", limitSeasonQuery), async (c) => {
-    const db = drizzle(c.env.DB);
+    const db = c.get("db");
     const { limit, season } = c.req.valid("query");
 
     const results = await db

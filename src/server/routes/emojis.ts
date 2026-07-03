@@ -1,10 +1,10 @@
 import { zValidator } from "@hono/zod-validator";
 import { and, count, desc, eq, inArray, lte, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 
 import { emojiImages, reactions, reactionTotals, userEmojiCounts, users } from "../db/schema";
-import { seasonCondition } from "../util";
+import { seasonCondition } from "../lib/seasons";
+import type { AppEnv } from "../middleware/auth";
 import { idsLimitSeasonQuery, idsQuery } from "./validation";
 
 type EmojiProfile = {
@@ -26,10 +26,10 @@ type EmojiReactor = {
   avatarUrl: string;
 };
 
-export const emojisRoute = new Hono<{ Bindings: Env }>()
+export const emojisRoute = new Hono<AppEnv>()
   // /emojis - map of emoji name to image URL, for all emojis.
   .get("/", async (c) => {
-    const db = drizzle(c.env.DB);
+    const db = c.get("db");
 
     const rows = await db
       .select({
@@ -49,7 +49,7 @@ export const emojisRoute = new Hono<{ Bindings: Env }>()
 
   // /emojis/parrots - list of parrots and their total reaction counts, ordered by count desc then name asc.
   .get("/parrots", async (c) => {
-    const db = drizzle(c.env.DB);
+    const db = c.get("db");
 
     const rows = await db
       .select({
@@ -67,7 +67,7 @@ export const emojisRoute = new Hono<{ Bindings: Env }>()
 
   // /emojis/profiles?ids=emoji1,emoji2,... - profile for each emoji, keyed by emoji name. Profile includes total count, first reactor, and top reactor.
   .get("/profiles", zValidator("query", idsQuery), async (c) => {
-    const db = drizzle(c.env.DB);
+    const db = c.get("db");
     const { ids } = c.req.valid("query");
 
     // First reactor per emoji: earliest reaction within each emoji.
@@ -165,7 +165,7 @@ export const emojisRoute = new Hono<{ Bindings: Env }>()
 
   // /emojis/users?ids=emoji1,emoji2,...&limit=N&season=S - top N reactors for each emoji, season-scoped. Reactor includes userId, displayName, avatarUrl, and reaction count for that emoji and season.
   .get("/users", zValidator("query", idsLimitSeasonQuery), async (c) => {
-    const db = drizzle(c.env.DB);
+    const db = c.get("db");
     const { ids, limit, season } = c.req.valid("query");
 
     // Top `limit` reactors per emoji, season-scoped.

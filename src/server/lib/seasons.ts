@@ -1,16 +1,6 @@
 import { and, gte, lt, type SQL } from "drizzle-orm";
 
-import { reactions } from "./db/schema";
-
-/**
- * FRC seasons start in July. A date in July of year N belongs to season N+1.
- */
-export function getCurrentSeason(): number {
-  const now = new Date();
-  const year = now.getUTCFullYear();
-  const month = now.getUTCMonth() + 1;
-  return month >= 7 ? year + 1 : year;
-}
+import { reactions } from "../db/schema";
 
 /**
  * Inclusive start / exclusive end of an FRC season as a date-only prefix.
@@ -30,6 +20,6 @@ export function seasonRange(season: number): { start: string; end: string } {
 
 export function seasonCondition(season: number): SQL<unknown> {
   const { start, end } = seasonRange(season);
-  // biome-ignore lint/style/noNonNullAssertion: `and` only returns undefined when given zero clauses
+  // `and` only returns undefined when given zero clauses
   return and(gte(reactions.createdAt, start), lt(reactions.createdAt, end))!;
 }
