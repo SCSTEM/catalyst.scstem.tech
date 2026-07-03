@@ -6,13 +6,14 @@ Reconcile users on reaction events and via a repurposed daily cron. Plus a timel
 bug and backfill/aggregate hardening.
 
 **Prerequisites:**
+
 - Independent of Plan 01 (backend-focused) — can proceed in parallel.
 - **Slack scope:** user reconciliation calls `users.info`, which needs the **`users:read`** bot
-  scope. Confirm it's granted (add it + reinstall the app if not). It is *not* currently used
+  scope. Confirm it's granted (add it + reinstall the app if not). It is _not_ currently used
   (role sync used `conversations.members`).
 
 **Out of scope:** the role-model pivot and admin ops UI (Plan 03). The daily cron repurpose here
-is the *user-reconciliation* job; Plan 03 removes the role-sync call from the same handler — the
+is the _user-reconciliation_ job; Plan 03 removes the role-sync call from the same handler — the
 two plans both touch `src/server/index.ts` `scheduled`, so coordinate (whichever lands second
 keeps both behaviors).
 
@@ -28,17 +29,22 @@ inserts only into `reactions`. The `users` table is populated only by login, bac
 **Steps:**
 
 1. **Add a Slack user fetch helper** in `src/server/lib/slack-api.ts`:
+
    ```ts
-   export async function fetchSlackUser(token: string, userId: string):
-     Promise<{ displayName: string; avatarUrl: string; email: string | null } | null>
+   export async function fetchSlackUser(
+     token: string,
+     userId: string,
+   ): Promise<{ displayName: string; avatarUrl: string; email: string | null } | null>;
    ```
+
    Call `users.info` (`{ user: userId }`); map `profile.display_name || profile.real_name || id`
    → displayName, `profile.image_192 || image_72` → avatarUrl, `profile.email ?? null` → email.
    Return `null` on Slack error (`ok:false`); log and continue.
 
 2. **Add an upsert** in `src/server/lib/db.ts`:
+
    ```ts
-   export async function ensureUser(d1, token, userId): Promise<void>
+   export async function ensureUser(d1, token, userId): Promise<void>;
    ```
    - Look up the `users` row. If it exists **and** `displayName` is non-empty, return (cheap, no
      Slack call).
@@ -97,7 +103,7 @@ Plan 03 removes that call). Switch the cron from hourly to **daily** in `wrangle
    display-name/avatar changes; update `last_synced_at`.
 3. **Aggregate integrity (optional but recommended):** assert
    `SUM(reaction_totals.count) == COUNT(reactions)`; on drift, rebuild the aggregates from
-   `reactions` (the *only* place a global rebuild is allowed) and log a warning.
+   `reactions` (the _only_ place a global rebuild is allowed) and log a warning.
 
 ## Fix 5 — Emoji image staleness (MEDIUM)
 

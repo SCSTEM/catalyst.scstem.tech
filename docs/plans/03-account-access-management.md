@@ -10,10 +10,11 @@ a real admin pane: user management + operational controls.
 Coordinate with Plan 02 on `src/server/index.ts` `scheduled` (both edit it).
 
 **Decisions locked (from design review):**
+
 - Roles are **manually assigned** in Catalyst; Slack role-sync is **removed**.
 - **Two flags:** `active` (access — blocks sign-in) and `visible` (membership — gates leaderboard
-  + "current member"). Both manual; `visible` defaults true (opt-out, so current boards are
-  unchanged).
+  - "current member"). Both manual; `visible` defaults true (opt-out, so current boards are
+    unchanged).
 - Subtractive schema is OK here (per `CLAUDE.md`): drop dead role-derivation schema.
 
 ---
@@ -57,7 +58,7 @@ Coordinate with Plan 02 on `src/server/index.ts` `scheduled` (both edit it).
    `src/server/lib/access.ts`):
    ```ts
    // slack userId → internal BetterAuth user.id (via account) → delete session rows
-   export async function revokeSessions(db, slackUserId): Promise<void>
+   export async function revokeSessions(db, slackUserId): Promise<void>;
    ```
    Look up `account` where `providerId="slack"` and `accountId=slackUserId` to get the internal
    `userId`, then delete matching `session` rows. Call it from the admin PATCH when `active` flips
@@ -80,7 +81,7 @@ Coordinate with Plan 02 on `src/server/index.ts` `scheduled` (both edit it).
 ## Part D — Schema changes: **regenerate the unreleased migration 0005**
 
 Migration `0005_eminent_la_nuit.sql` is **unreleased** (never applied to production) and it
-*introduced* both the `settings` table and the `users.slack_role` column — exactly what this plan
+_introduced_ both the `settings` table and the `users.slack_role` column — exactly what this plan
 removes. Rather than stack a 0006 that creates-then-undoes them (confusing + redundant),
 **delete and regenerate 0005** so one clean migration reflects the end-state. 0005 also created
 the BetterAuth tables (`account`/`session`/`user`/`verification`) and the other `users` columns —
@@ -104,7 +105,7 @@ isolation):
    **no `slack_role`**) and **no `settings` table**. Review the generated SQL.
 4. Apply locally: `mise run db:migrate:local` (local D1 is rebuilt from scratch → clean).
 
-> **Environments:** 0005 is **unreleased everywhere** — confirmed *not* applied to staging or
+> **Environments:** 0005 is **unreleased everywhere** — confirmed _not_ applied to staging or
 > production, and local is rebuilt fresh. So the regenerated 0005 applies cleanly everywhere with
 > **no migration-tracking reconciliation needed**. (Had it reached a remote env, you'd first reset
 > that env's D1 / migration record, since the regenerated file has a new name.)
@@ -117,7 +118,7 @@ isolation):
 Keep the `requireRole("lead_mentor")` guard. Endpoints:
 
 - `GET /api/admin/users` → list `{ userId, displayName, avatarUrl, email, role (=roleOverride ??
-  "student"), roleOverride, active, visible, lastSyncedAt }`. (Search/filter can be client-side
+"student"), roleOverride, active, visible, lastSyncedAt }`. (Search/filter can be client-side
   for now.)
 - `PATCH /api/admin/users/:userId` (body = `adminUserUpdateSchema`, partial): update any of
   `roleOverride` / `active` / `visible`. When `active` transitions to `false`, call
@@ -125,7 +126,7 @@ Keep the `requireRole("lead_mentor")` guard. Endpoints:
 - **Remove** `GET`/`PUT /api/admin/settings`.
 - **Ops endpoints** (lead_mentor):
   - `GET /api/admin/status` → `{ counts: { reactions, users, visibleMembers }, lastReconcileAt,
-    lastBackfill?: {...} }` for the ops panel.
+lastBackfill?: {...} }` for the ops panel.
   - `POST /api/admin/backfill` (body `{ channelId, since }`) → trigger `BackfillChannelWorkflow`
     (mirror the `/backfill` slash command in `src/server/slack.ts`). Returns a started/queued ack.
   - `POST /api/admin/emoji-refresh` → call `refreshEmojiImages` (the helper from Plan 02).

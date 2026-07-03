@@ -1,10 +1,11 @@
 # Plan 04 — Slack User-Group Management (fast-follow)
 
 **Goal:** Invert Catalyst's Slack relationship. Now that roles are the source of truth (Plan 03),
-**push** role-based membership *out* to **Slack user groups**, and let lead_mentors create/remove
+**push** role-based membership _out_ to **Slack user groups**, and let lead_mentors create/remove
 those groups from Catalyst.
 
 **Prerequisites:**
+
 - **Plan 03 shipped** (manual roles exist).
 - **Slack plan: confirmed.** SC2's workspace is on a **paid Slack plan**, so the `usergroups.*`
   API is available (it's unavailable only on the Free plan). No plan change needed.
@@ -31,6 +32,7 @@ membership = all **active** users with that role. (Manual ad-hoc membership can 
 ## Slack API (extend `src/server/lib/slack-api.ts`)
 
 Add typed helpers over the existing `slackApi` for:
+
 - `usergroups.list` (with `include_disabled`) — read existing groups.
 - `usergroups.create` (`name`, `handle`, `description`) — returns the new `usergroup.id`.
 - `usergroups.update` — rename / edit metadata.
@@ -62,6 +64,7 @@ slack_user_groups:
 ## Server (`src/server/routes/`)
 
 New `usergroups.ts` route (mounted in `app.ts`), all `requireRole("lead_mentor")`:
+
 - `GET /api/admin/usergroups` → managed groups + their Slack state (membership counts), and a
   `featureEnabled` flag (false when plan/scope missing).
 - `POST /api/admin/usergroups` (`{ name, handle, roleBinding }`) → `usergroups.create`, store the
@@ -71,9 +74,11 @@ New `usergroups.ts` route (mounted in `app.ts`), all `requireRole("lead_mentor")
   `usergroups.users.update`.
 
 **Sync helper** (`src/server/lib/usergroups.ts`):
+
 ```ts
-export async function syncUserGroup(db, token, group): Promise<{ pushed: number }>
+export async function syncUserGroup(db, token, group): Promise<{ pushed: number }>;
 ```
+
 Compute member Slack IDs from `users` (role match + active), call `usergroups.users.update`,
 handle the empty case.
 
@@ -91,6 +96,7 @@ safety net.
 ## Client (`src/client/routes/_authed/admin/route.tsx` + `hooks/queries.ts`)
 
 Add a **User Groups** panel (calm mood) to the admin pane:
+
 - List managed groups: handle, bound role (`rolePill`), live member count, last synced, a **Sync
   now** button, and a **Remove** (disable) action with confirm.
 - A **Create group** form: name, handle, role binding (select). On submit → create + initial sync.
