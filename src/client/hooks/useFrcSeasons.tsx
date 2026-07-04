@@ -1,6 +1,5 @@
-import { getCurrentSeason } from "@shared/seasons";
-
-import { useMetadata } from "@/hooks/queries";
+import { useMetadata } from "@client/hooks/queries";
+import { getCurrentSeason } from "@shared/utils";
 
 export function useFrcSeasons(): string[] {
   const { data } = useMetadata();

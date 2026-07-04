@@ -1,9 +1,8 @@
+import { Emoji } from "@client/components/stats/Emoji";
+import { LeaderboardRow } from "@client/components/stats/LeaderboardRow";
+import { useEmojiRankings } from "@client/hooks/queries";
+import { useStatsFilters } from "@client/hooks/useStatsFilter";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-
-import { Emoji } from "@/components/stats/Emoji";
-import { LeaderboardRow } from "@/components/stats/LeaderboardRow";
-import { useEmojiRankings } from "@/hooks/queries";
-import { useStatsFilters } from "@/hooks/useStatsFilter";
 
 export const Route = createFileRoute("/_authed/reactions/emojis/")({
   head: () => ({

@@ -1,6 +1,5 @@
+import { BaseLayout } from "@client/components/layouts/BaseLayout";
 import type { ReactNode } from "react";
-
-import { BaseLayout } from "@/components/layouts/BaseLayout";
 
 type LayoutProps = {
   title?: string;

@@ -1,8 +1,7 @@
 import * as SelectPrimitive from "@radix-ui/react-select";
+import { cn } from "cnfast";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import type * as React from "react";
-
-import { cn } from "@/lib/utils";
 
 function Select({ ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
   return <SelectPrimitive.Root data-slot="select" {...props} />;

@@ -1,8 +1,7 @@
+import { StatsLayout } from "@client/components/layouts/StatsLayout";
+import { Card, CardContent, CardHeader, CardTitle } from "@client/components/ui/primitives/card";
 import { createFileRoute } from "@tanstack/react-router";
 import { Users } from "lucide-react";
-
-import { StatsLayout } from "@/components/layouts/StatsLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/primitives/card";
 
 export const Route = createFileRoute("/_authed/members")({
   head: () => ({

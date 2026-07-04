@@ -1,22 +1,16 @@
 {
-  // Format on save with oxfmt (handles import + tailwind class sorting via
-  // .oxfmtrc.json), and apply oxlint autofixes first. oxc auto-discovers the root
-  // .oxfmtrc.json / .oxlintrc.json, lints on type, and enables its formatter by
-  // default — so none of those need to be set explicitly.
+  "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.formatOnSave": true,
   "editor.codeActionsOnSave": {
-    "source.fixAll.oxc": "always"
+    "source.organizeImports": "explicit"
   },
-  "[javascript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
-  "[javascriptreact]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
-  "[typescript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
-  "[typescriptreact]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "oxc.enable": true,
 
   // Use the workspace TypeScript (6.x), not VS Code's bundled version.
-  "typescript.tsdk": "node_modules/typescript/lib",
-  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "js/ts.tsdk.path": "node_modules/typescript/lib",
+  "js/ts.tsdk.promptToUseWorkspaceVersion": true,
   // Prefer the @/@server/@shared aliases over relative specifiers in imports.
-  "typescript.preferences.importModuleSpecifier": "non-relative",
+  "js/ts.preferences.importModuleSpecifier": "non-relative",
 
   // Tailwind v4 IntelliSense in CSS + the cva/cx/cn helpers.
   "files.associations": { "*.css": "tailwindcss" },

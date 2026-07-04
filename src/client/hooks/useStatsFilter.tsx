@@ -1,7 +1,6 @@
-import { getCurrentSeason } from "@shared/seasons";
+import type { ChartInterval } from "@client/lib/utils";
+import { getCurrentSeason } from "@shared/utils";
 import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
-
-import type { ChartInterval } from "@/lib/utils";
 
 type StatsFilterContextState = {
   frcSeason: number;

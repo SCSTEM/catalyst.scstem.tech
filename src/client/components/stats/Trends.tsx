@@ -1,8 +1,3 @@
-import { useMemo, useState } from "react";
-import { flushSync } from "react-dom";
-import { Area, AreaChart, CartesianGrid, Cell, Label, Pie, PieChart, XAxis, YAxis } from "recharts";
-import { useMediaQuery } from "usehooks-ts";
-
 import {
   Card,
   CardAction,
@@ -10,20 +5,24 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/primitives/card";
-import type { ChartConfig } from "@/components/ui/primitives/chart";
+} from "@client/components/ui/primitives/card";
+import type { ChartConfig } from "@client/components/ui/primitives/chart";
 import {
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-} from "@/components/ui/primitives/chart";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/primitives/tabs";
-import { useCategoryData, useEmojiTrends, useUserTrends } from "@/hooks/queries";
-import { useStatsFilters } from "@/hooks/useStatsFilter";
-import { categorizeEmojis } from "@/lib/emojiCategories";
-import { type ChartInterval, capitalizeWord, chartIntervals } from "@/lib/utils";
+} from "@client/components/ui/primitives/chart";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@client/components/ui/primitives/tabs";
+import { useCategoryData, useEmojiTrends, useUserTrends } from "@client/hooks/queries";
+import { useStatsFilters } from "@client/hooks/useStatsFilter";
+import { categorizeEmojis } from "@client/lib/emojiCategories";
+import { type ChartInterval, capitalizeWord, chartIntervals } from "@client/lib/utils";
+import { useMemo, useState } from "react";
+import { flushSync } from "react-dom";
+import { Area, AreaChart, CartesianGrid, Cell, Label, Pie, PieChart, XAxis, YAxis } from "recharts";
+import { useMediaQuery } from "usehooks-ts";
 
 import { Emoji } from "./Emoji";
 

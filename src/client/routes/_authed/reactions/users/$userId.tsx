@@ -1,12 +1,11 @@
+import { Avatar } from "@client/components/Avatar";
+import { DetailView } from "@client/components/stats/DetailView";
+import { Emoji } from "@client/components/stats/Emoji";
+import { LeaderboardRow } from "@client/components/stats/LeaderboardRow";
+import { useUserEmojis } from "@client/hooks/queries";
+import { useStatsFilters } from "@client/hooks/useStatsFilter";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-
-import { Avatar } from "@/components/Avatar";
-import { DetailView } from "@/components/stats/DetailView";
-import { Emoji } from "@/components/stats/Emoji";
-import { LeaderboardRow } from "@/components/stats/LeaderboardRow";
-import { useUserEmojis } from "@/hooks/queries";
-import { useStatsFilters } from "@/hooks/useStatsFilter";
 
 export const Route = createFileRoute("/_authed/reactions/users/$userId")({
   head: () => ({

@@ -1,9 +1,8 @@
+import { apiClient, fetchJson } from "@client/lib/api";
 import type { Role, SettingsInput } from "@shared/schemas";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import DataLoader from "dataloader";
 import type { InferResponseType } from "hono/client";
-
-import { apiClient, fetchJson } from "@/lib/api";
 
 export type Interval = "day" | "week" | "month";
 

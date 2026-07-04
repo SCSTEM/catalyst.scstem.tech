@@ -41,7 +41,7 @@ mise run db:migrate:prod      # Production D1 (asks for confirmation)
 Generate a migration after editing `src/server/db/schema.ts`:
 
 ```bash
-mise run db:generate          # drizzle-kit generate → migrations/
+mise run generate:db          # drizzle-kit generate → migrations/
 ```
 
 Schema changes are **additive** — never hand-edit or wipe files in `migrations/`.

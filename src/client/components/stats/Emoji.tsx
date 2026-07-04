@@ -1,6 +1,6 @@
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/primitives/tooltip";
-import { useSlackCustomEmojis } from "@/hooks/queries";
-import { resolveEmojiUnicode } from "@/lib/emoji";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@client/components/ui/primitives/tooltip";
+import { useSlackCustomEmojis } from "@client/hooks/queries";
+import { resolveEmojiUnicode } from "@client/lib/emoji";
 
 type EmojiProps = {
   name: string;

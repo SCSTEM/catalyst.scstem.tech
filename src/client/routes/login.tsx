@@ -1,11 +1,10 @@
+import { CircuitField } from "@client/components/CircuitField";
+import { Button } from "@client/components/ui/primitives/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@client/components/ui/primitives/card";
+import { authClient, signInWithSlack } from "@client/lib/auth-client";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useRef } from "react";
 import { z } from "zod";
-
-import { CircuitField } from "@/components/CircuitField";
-import { Button } from "@/components/ui/primitives/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/primitives/card";
-import { authClient, signInWithSlack } from "@/lib/auth-client";
 
 const loginSearchSchema = z.object({
   redirect: z.string().optional(),

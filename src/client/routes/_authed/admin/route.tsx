@@ -1,18 +1,14 @@
-import { ROLES, type Role } from "@shared/schemas";
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
-
-import { Avatar } from "@/components/Avatar";
-import { StatsLayout } from "@/components/layouts/StatsLayout";
-import { Button } from "@/components/ui/primitives/button";
-import { Card } from "@/components/ui/primitives/card";
+import { Avatar } from "@client/components/Avatar";
+import { StatsLayout } from "@client/components/layouts/StatsLayout";
+import { Button } from "@client/components/ui/primitives/button";
+import { Card } from "@client/components/ui/primitives/card";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/primitives/select";
+} from "@client/components/ui/primitives/select";
 import {
   type AdminUser,
   meQueryOptions,
@@ -20,7 +16,10 @@ import {
   useAdminUsers,
   useSaveAdminSettings,
   useSetRoleOverride,
-} from "@/hooks/queries";
+} from "@client/hooks/queries";
+import { ROLES, type Role } from "@shared/schemas";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { type FormEvent, useState } from "react";
 
 // Sentinel value for "clear the override" (Select cannot hold an empty string).
 const NO_OVERRIDE = "__none__";

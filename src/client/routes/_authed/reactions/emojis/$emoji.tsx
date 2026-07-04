@@ -1,12 +1,11 @@
+import { Avatar } from "@client/components/Avatar";
+import { DetailView } from "@client/components/stats/DetailView";
+import { Emoji } from "@client/components/stats/Emoji";
+import { LeaderboardRow } from "@client/components/stats/LeaderboardRow";
+import { useEmojiUsers } from "@client/hooks/queries";
+import { useStatsFilters } from "@client/hooks/useStatsFilter";
+import { resolveEmojiUnicode } from "@client/lib/emoji";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-
-import { Avatar } from "@/components/Avatar";
-import { DetailView } from "@/components/stats/DetailView";
-import { Emoji } from "@/components/stats/Emoji";
-import { LeaderboardRow } from "@/components/stats/LeaderboardRow";
-import { useEmojiUsers } from "@/hooks/queries";
-import { useStatsFilters } from "@/hooks/useStatsFilter";
-import { resolveEmojiUnicode } from "@/lib/emoji";
 
 function emojiTitle(name: string): string {
   const unicode = resolveEmojiUnicode(name);

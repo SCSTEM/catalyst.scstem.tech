@@ -1,14 +1,13 @@
+import { Avatar } from "@client/components/Avatar";
+import { Button } from "@client/components/ui/primitives/button";
+import { useMe } from "@client/hooks/queries";
+import { useTheme } from "@client/hooks/useTheme";
+import { authClient } from "@client/lib/auth-client";
 import { Link, useLocation } from "@tanstack/react-router";
+import { cn } from "cnfast";
 import { BarChart2, Menu, Moon, Shield, Sun, Users, X } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
-
-import { Avatar } from "@/components/Avatar";
-import { Button } from "@/components/ui/primitives/button";
-import { useMe } from "@/hooks/queries";
-import { useTheme } from "@/hooks/useTheme";
-import { authClient } from "@/lib/auth-client";
-import { cn } from "@/lib/utils";
 
 type NavItem = {
   to: string;

@@ -1,6 +1,5 @@
 import type { Role } from "@shared/schemas";
-
-import { cn } from "@/lib/utils";
+import { cn } from "cnfast";
 
 const ROLE_STYLES: Record<Role, string> = {
   lead_mentor: "bg-main text-main-foreground",

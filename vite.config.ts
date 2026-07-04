@@ -42,7 +42,7 @@ export default defineConfig({
   publicDir: path.resolve(import.meta.dirname, "./src/client/public"),
   resolve: {
     alias: {
-      "@": path.resolve(import.meta.dirname, "./src/client"),
+      "@client": path.resolve(import.meta.dirname, "./src/client"),
       "@shared": path.resolve(import.meta.dirname, "./src/shared"),
       "@server": path.resolve(import.meta.dirname, "./src/server"),
     },

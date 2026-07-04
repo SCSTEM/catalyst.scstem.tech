@@ -98,7 +98,6 @@ function ErrorFallback() {
   );
 }
 
-// root element always exists (index.html)
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Sentry.ErrorBoundary fallback={<ErrorFallback />}>

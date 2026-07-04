@@ -1,6 +1,5 @@
+import { Trends } from "@client/components/stats/Trends";
 import { createFileRoute } from "@tanstack/react-router";
-
-import { Trends } from "@/components/stats/Trends";
 
 export const Route = createFileRoute("/_authed/reactions/trends")({
   head: () => ({

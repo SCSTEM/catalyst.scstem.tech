@@ -11,7 +11,7 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
     "paths": {
-      "@/*": ["./src/client/*"],
+      "@client/*": ["./src/client/*"],
       "@shared/*": ["./src/shared/*"],
       "@server/*": ["./src/server/*"]
     }

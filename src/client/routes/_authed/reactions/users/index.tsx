@@ -1,9 +1,8 @@
+import { Avatar } from "@client/components/Avatar";
+import { LeaderboardRow } from "@client/components/stats/LeaderboardRow";
+import { useUserRankings } from "@client/hooks/queries";
+import { useStatsFilters } from "@client/hooks/useStatsFilter";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-
-import { Avatar } from "@/components/Avatar";
-import { LeaderboardRow } from "@/components/stats/LeaderboardRow";
-import { useUserRankings } from "@/hooks/queries";
-import { useStatsFilters } from "@/hooks/useStatsFilter";
 
 export const Route = createFileRoute("/_authed/reactions/users/")({
   head: () => ({

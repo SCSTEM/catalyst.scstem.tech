@@ -1,14 +1,7 @@
-import { SelectLabel } from "@radix-ui/react-select";
-import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
-import { RefreshCw } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
-import { useMediaQuery } from "usehooks-ts";
-
-import { StatsLayout } from "@/components/layouts/StatsLayout";
-import { Emoji } from "@/components/stats/Emoji";
-import { Button } from "@/components/ui/primitives/button";
-import { Card } from "@/components/ui/primitives/card";
+import { StatsLayout } from "@client/components/layouts/StatsLayout";
+import { Emoji } from "@client/components/stats/Emoji";
+import { Button } from "@client/components/ui/primitives/button";
+import { Card } from "@client/components/ui/primitives/card";
 import {
   Select,
   SelectContent,
@@ -16,12 +9,18 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/primitives/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/primitives/tabs";
-import { useSlackCustomEmojis } from "@/hooks/queries";
-import { useFrcSeasons } from "@/hooks/useFrcSeasons";
-import { StatsFiltersProvider, useStatsFilters } from "@/hooks/useStatsFilter";
-import { capitalizeWord, chartIntervals, cn } from "@/lib/utils";
+} from "@client/components/ui/primitives/select";
+import { Tabs, TabsList, TabsTrigger } from "@client/components/ui/primitives/tabs";
+import { useSlackCustomEmojis } from "@client/hooks/queries";
+import { useFrcSeasons } from "@client/hooks/useFrcSeasons";
+import { StatsFiltersProvider, useStatsFilters } from "@client/hooks/useStatsFilter";
+import { capitalizeWord, chartIntervals, cn } from "@client/lib/utils";
+import { SelectLabel } from "@radix-ui/react-select";
+import { useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import { RefreshCw } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useMediaQuery } from "usehooks-ts";
 
 export const Route = createFileRoute("/_authed/reactions")({
   component: RouteComponent,

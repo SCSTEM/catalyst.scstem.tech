@@ -1,9 +1,8 @@
+import { GlowingText } from "@client/components/GlowingText";
+import { ParrotProfileCard } from "@client/components/parrots/ParrotProfileCard";
+import { VaporwaveCanvas } from "@client/components/parrots/VaporwaveCanvas";
+import { useParrotEmojis } from "@client/hooks/queries";
 import { createLazyFileRoute } from "@tanstack/react-router";
-
-import { GlowingText } from "@/components/GlowingText";
-import { ParrotProfileCard } from "@/components/parrots/ParrotProfileCard";
-import { VaporwaveCanvas } from "@/components/parrots/VaporwaveCanvas";
-import { useParrotEmojis } from "@/hooks/queries";
 
 export const Route = createLazyFileRoute("/_authed/reactions_/parrots")({
   component: RouteComponent,

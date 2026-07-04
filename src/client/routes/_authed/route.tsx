@@ -1,7 +1,6 @@
+import { AppShell } from "@client/components/layouts/AppShell";
+import { meQueryOptions } from "@client/hooks/queries";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-
-import { AppShell } from "@/components/layouts/AppShell";
-import { meQueryOptions } from "@/hooks/queries";
 
 export const Route = createFileRoute("/_authed")({
   // Resolves identity through the query cache, so only the first navigation
