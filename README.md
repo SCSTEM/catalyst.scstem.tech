@@ -139,10 +139,10 @@ Run `mise tasks` for the full list. The essentials:
 | `mise run dev`                             | Local D1 migrate + Vite dev server (`:5173`)                                    |
 | `mise run verify`                          | `typecheck` + `lint` (oxlint) + `fmt:check` (oxfmt)                             |
 | `mise run typecheck` / `lint` / `fmt`      | Individual checks                                                               |
-| `mise run db:generate`                     | Generate a Drizzle migration from `src/server/db/schema.ts`                     |
+| `mise run generate:db`                     | Generate a Drizzle migration from `src/server/db/schema.ts`                     |
 | `mise run db:migrate:{local,staging,prod}` | Apply migrations to a D1 database                                               |
 | `mise run db:pull [staging\|prod]`         | Pull remote D1 data into local D1                                               |
-| `mise run auth:generate`                   | Regenerate `src/server/db/auth-schema.ts` (BetterAuth tables — never hand-edit) |
+| `mise run generate:auth`                   | Regenerate `src/server/db/auth-schema.ts` (BetterAuth tables — never hand-edit) |
 | `mise run cf-typegen`                      | Regenerate the `Env` type from `wrangler.jsonc`                                 |
 | `mise run backfill [local\|staging\|prod]` | Backfill historical Slack reactions                                             |
 | `mise run deploy [staging\|prod]`          | Build + migrate + deploy (prod asks for confirmation)                           |

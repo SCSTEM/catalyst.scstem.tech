@@ -8,7 +8,6 @@ npm.package_manager = "pnpm"
 
 [env]
 _.file = { path = ".dev.vars", redact = true }
-
 WRANGLER_SEND_METRICS = "false"
 
 [tasks.install]
@@ -45,24 +44,24 @@ run = "pn run fmt:check"
 description = "Run all quality checks"
 depends = ["typecheck", "lint", "fmt:check"]
 
-[tasks."db:generate"]
+[tasks."generate:db"]
 description = "Generate Drizzle SQL migrations from the schema"
 run = "pn run generate:db"
 
 [tasks."db:migrate:local"]
 description = "Apply D1 migrations to the local dev database"
-run = "pnpm exec wrangler d1 migrations apply DB --local"
+run = "pn exec wrangler d1 migrations apply DB --local"
 
 [tasks."db:migrate:staging"]
 description = "Apply D1 migrations to the staging database"
-run = "pnpm exec wrangler d1 migrations apply DB --remote --env staging"
+run = "pn exec wrangler d1 migrations apply DB --remote --env staging"
 
 [tasks."db:migrate:prod"]
 description = "Apply D1 migrations to the production database"
 run = '''
 printf "Apply migrations to PRODUCTION D1? (y/N) "; read -r reply
 case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
-pnpm exec wrangler d1 migrations apply DB --remote
+pn exec wrangler d1 migrations apply DB --remote
 '''
 
 [tasks."db:pull"]
@@ -72,34 +71,34 @@ env="${1:-staging}"
 dump="$(mktemp -t catalyst-d1-dump.XXXXXX.sql)"
 trap 'rm -f "$dump"' EXIT
 case "$env" in
-  staging) pnpm exec wrangler d1 export DB --remote --env staging --output="$dump" -y ;;
+  staging) pn exec wrangler d1 export DB --remote --env staging --output="$dump" -y ;;
   prod)
     printf "Pull from PRODUCTION D1? (y/N) "; read -r reply
     case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
-    pnpm exec wrangler d1 export DB --remote --output="$dump" -y ;;
+    pn exec wrangler d1 export DB --remote --output="$dump" -y ;;
   *) echo "Usage: mise run db:pull [staging|prod]" >&2; exit 1 ;;
 esac
-rm -rf .wrangler/state/v3/d1
-pnpm exec wrangler d1 execute DB --local --file="$dump" -y
-pnpm exec wrangler d1 migrations apply DB --local
+rm -rf "{{config_root}}/.wrangler/state/v3/d1"
+pn exec wrangler d1 execute DB --local --file="$dump" -y
+pn exec wrangler d1 migrations apply DB --local
 '''
 
 [tasks."generate:auth"]
 description = "Regenerate the Better Auth Drizzle schema from auth.ts"
-run = "better-auth generate --config src/server/auth.ts --output src/server/db/auth-schema.ts -y"
+run = "better-auth generate --config {{config_root}}/src/server/auth.ts --output {{config_root}}/src/server/db/auth-schema.ts -y"
 
 [tasks.backfill]
 description = "Backfill historical Slack reactions into D1 [local (default)|staging|prod]. Needs SLACK_BOT_TOKEN."
 run = '''
-node scripts/backfill.ts
+node "{{config_root}}/scripts/backfill.ts"
 env="${1:-local}"
 case "$env" in
-  local) pnpm exec wrangler d1 execute DB --file=./backfill.sql --local -y ;;
-  staging) pnpm exec wrangler d1 execute DB --file=./backfill.sql --remote --env staging -y ;;
+  local) pn exec wrangler d1 execute DB --file="{{config_root}}/backfill.sql" --local -y ;;
+  staging) pn exec wrangler d1 execute DB --file="{{config_root}}/backfill.sql" --remote --env staging -y ;;
   prod)
     printf "Apply backfill to PRODUCTION D1? (y/N) "; read -r reply
     case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
-    pnpm exec wrangler d1 execute DB --file=./backfill.sql --remote -y ;;
+    pn exec wrangler d1 execute DB --file="{{config_root}}/backfill.sql" --remote -y ;;
   *) echo "Usage: mise run backfill [local|staging|prod]" >&2; exit 1 ;;
 esac
 '''
@@ -111,7 +110,7 @@ run = "pn run generate:types"
 [tasks.deploy]
 description = "Build + migrate + deploy [staging (default)|prod]. Prod asks for confirmation."
 # Build before migrating so a failed typecheck/build never leaves the remote DB
-# schema ahead of the deployed code. 
+# schema ahead of the deployed code.
 run = '''
 target="${1:-staging}"
 case "$target" in
@@ -130,6 +129,6 @@ esac
 export VITE_SENTRY_RELEASE="$(git rev-parse --short HEAD)"
 export VITE_SENTRY_ENVIRONMENT="$sentry_env"
 mise run build
-pnpm exec wrangler d1 migrations apply DB --remote $wrangler_env
-pnpm exec wrangler deploy $wrangler_env --var "SENTRY_RELEASE:$VITE_SENTRY_RELEASE"
+pn exec wrangler d1 migrations apply DB --remote $wrangler_env
+pn exec wrangler deploy $wrangler_env --var "SENTRY_RELEASE:$VITE_SENTRY_RELEASE"
 '''
