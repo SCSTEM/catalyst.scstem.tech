@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 // Better Auth tables (user/session/account/verification), generated via
-// `mise run auth:generate`. Re-exported so the drizzle adapter sees them.
+// `mise run generate:auth`. Re-exported so the drizzle adapter sees them.
 export * from "./auth-schema";
 
 export const reactions = sqliteTable(

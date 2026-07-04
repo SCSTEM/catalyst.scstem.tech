@@ -1,4 +1,4 @@
-import { getCurrentSeason } from "@shared/seasons";
+import { getCurrentSeason } from "@shared/utils";
 import { z } from "zod";
 
 function makeLimitField(min = 1, max = 200, fallback = 50) {

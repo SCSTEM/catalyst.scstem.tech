@@ -39,19 +39,28 @@ async function resolvePerson(db: DB, userId: string, user: SessionUser): Promise
   }
 
   const slackUserId = slackAccount.accountId;
-  // Lazy-seed: create the row if absent (capturing name/avatar/email). If it
-  // already exists (e.g. seen reacting, or synced), only refresh email so we
-  // never clobber the display name / avatar maintained elsewhere.
+  const email = user.email ?? null;
+
+  const [existing] = await db.select().from(users).where(eq(users.userId, slackUserId)).limit(1);
+  if (existing) {
+    // Refresh email only when it actually changed, so an authenticated request
+    // isn't a guaranteed D1 write. Display name / avatar are maintained elsewhere
+    // and left untouched.
+    if (existing.email === email) {
+      return existing;
+    }
+    await db.update(users).set({ email }).where(eq(users.userId, slackUserId));
+    return { ...existing, email };
+  }
+
+  // First time we've seen this Slack user: lazy-seed the row (capturing
+  // name/avatar/email). onConflict guards the race where a concurrent request
+  // created it between the select above and this insert.
   const displayName = user.name?.trim() || user.email?.split("@")[0] || slackUserId;
   await db
     .insert(users)
-    .values({
-      userId: slackUserId,
-      displayName,
-      avatarUrl: user.image ?? "",
-      email: user.email ?? null,
-    })
-    .onConflictDoUpdate({ target: users.userId, set: { email: user.email ?? null } });
+    .values({ userId: slackUserId, displayName, avatarUrl: user.image ?? "", email })
+    .onConflictDoUpdate({ target: users.userId, set: { email } });
 
   const [row] = await db.select().from(users).where(eq(users.userId, slackUserId)).limit(1);
   return row ?? null;
@@ -60,7 +69,7 @@ async function resolvePerson(db: DB, userId: string, user: SessionUser): Promise
 /** Attaches db, auth, the current user, their `users` record, and effective role. */
 export const withContext: MiddlewareHandler<AppEnv> = async (c, next) => {
   const db = createDb(c.env.DB);
-  const auth = createAuth(c.env);
+  const auth = createAuth(c.env, c.executionCtx);
   c.set("db", db);
   c.set("auth", auth);
 
