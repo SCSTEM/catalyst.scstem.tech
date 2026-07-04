@@ -100,7 +100,7 @@ isolation):
 2. **Delete the old 0005 artifacts:** `migrations/0005_eminent_la_nuit.sql`,
    `migrations/meta/0005_snapshot.json`, and the `idx: 5` (`0005_eminent_la_nuit`) entry in
    `migrations/meta/_journal.json`.
-3. `mise run db:generate` → a fresh `0005_*.sql` is produced from the 0004 snapshot: creates the
+3. `mise run generate:db` → a fresh `0005_*.sql` is produced from the 0004 snapshot: creates the
    auth tables + `users` columns (email / role_override / active / last_synced_at / **visible**;
    **no `slack_role`**) and **no `settings` table**. Review the generated SQL.
 4. Apply locally: `mise run db:migrate:local` (local D1 is rebuilt from scratch → clean).

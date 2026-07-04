@@ -129,7 +129,7 @@ images" op in **Plan 03**. (Shared helper; Plan 03 wires the button.)
 
 ## Schema / migrations
 
-- The composite index (Fix 6) is additive → edit `src/server/db/schema.ts`, `mise run db:generate`,
+- The composite index (Fix 6) is additive → edit `src/server/db/schema.ts`, `mise run generate:db`,
   apply with `mise run db:migrate:local`.
 - No table drops here.
 

@@ -59,7 +59,7 @@ slack_user_groups:
   updatedAt      text
 ```
 
-`mise run db:generate` → review → `mise run db:migrate:local`.
+`mise run generate:db` → review → `mise run db:migrate:local`.
 
 ## Server (`src/server/routes/`)
 
