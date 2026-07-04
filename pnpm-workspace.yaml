@@ -6,3 +6,4 @@ allowBuilds:
   better-sqlite3: true
   "@sentry/cli": true
   sharp: false
+  '@prisma/client': true

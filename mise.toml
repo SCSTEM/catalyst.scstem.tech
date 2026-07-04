@@ -1,55 +1,53 @@
-min_version = "2025.1.0"
-
 [tools]
 node = "lts"
-pnpm = "11.9.0" # keep in sync with package.json "packageManager"
+pnpm = "11.9.0"
+"npm:@better-auth/cli" = "1.4.21"
+
+[settings]
+npm.package_manager = "pnpm"
 
 [env]
-# Import local env vars from .dev.vars (the same file the Cloudflare Vite plugin
-# loads into the Worker). Keeps secrets out of mise config; mise itself only holds
-# tasks, tools, and checked-in non-secret vars. Copy .dev.vars.example -> .dev.vars.
 _.file = { path = ".dev.vars", redact = true }
+
 WRANGLER_SEND_METRICS = "false"
 
 [tasks.install]
 description = "Install dependencies"
-run = "pnpm install"
+run = "pn install"
 
 [tasks.dev]
-description = "Apply local D1 migrations, then run the Vite dev server (worker + SPA on :5173)"
-run = ["pnpm exec wrangler d1 migrations apply DB --local", "pnpm exec vite"]
+description = "Apply local D1 migrations, then run the Vite dev server"
+depends = "db:migrate:local"
+run = "pn run dev"
 
 [tasks.build]
 description = "Type-check, then build the worker + client bundle"
-run = ["pnpm exec tsc --noEmit", "pnpm exec vite build"]
-
-[tasks.preview]
-description = "Preview the production build locally in workerd"
-run = "pnpm exec vite preview"
+depends = "verify"
+run = "pn run build"
 
 [tasks.typecheck]
 description = "Type-check the whole project (app + scripts)"
-run = ["pnpm exec tsc --noEmit", "pnpm exec tsc -p scripts --noEmit"]
+run = "pn run typecheck"
 
 [tasks.lint]
 description = "Lint with oxlint"
-run = "pnpm exec oxlint"
+run = "pn run lint"
 
 [tasks.fmt]
 description = "Format with oxfmt"
-run = "pnpm exec oxfmt"
+run = "pn run fmt"
 
 [tasks."fmt:check"]
 description = "Check formatting with oxfmt (no writes)"
-run = "pnpm exec oxfmt --check"
+run = "pn run fmt:check"
 
 [tasks.verify]
-description = "Run all quality checks (typecheck + lint + format check)"
+description = "Run all quality checks"
 depends = ["typecheck", "lint", "fmt:check"]
 
 [tasks."db:generate"]
 description = "Generate Drizzle SQL migrations from the schema"
-run = "pnpm exec drizzle-kit generate"
+run = "pn run generate:db"
 
 [tasks."db:migrate:local"]
 description = "Apply D1 migrations to the local dev database"
@@ -60,32 +58,11 @@ description = "Apply D1 migrations to the staging database"
 run = "pnpm exec wrangler d1 migrations apply DB --remote --env staging"
 
 [tasks."db:migrate:prod"]
-description = "Apply D1 migrations to the production database (asks for confirmation)"
-# Prompts are POSIX (mise runs inline scripts with `sh`, which is dash on Debian/Ubuntu).
+description = "Apply D1 migrations to the production database"
 run = '''
 printf "Apply migrations to PRODUCTION D1? (y/N) "; read -r reply
 case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
 pnpm exec wrangler d1 migrations apply DB --remote
-'''
-
-[tasks."auth:generate"]
-description = "Regenerate the Better Auth Drizzle schema from auth.config.ts"
-run = "pnpm dlx @better-auth/cli@latest generate --config src/server/auth.config.ts --output src/server/db/auth-schema.ts -y"
-
-[tasks.backfill]
-description = "Backfill historical Slack reactions into D1 [local (default)|staging|prod]. Needs SLACK_BOT_TOKEN."
-run = '''
-node scripts/backfill.ts
-env="${1:-local}"
-case "$env" in
-  local) pnpm exec wrangler d1 execute DB --file=./backfill.sql --local -y ;;
-  staging) pnpm exec wrangler d1 execute DB --file=./backfill.sql --remote --env staging -y ;;
-  prod)
-    printf "Apply backfill to PRODUCTION D1? (y/N) "; read -r reply
-    case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
-    pnpm exec wrangler d1 execute DB --file=./backfill.sql --remote -y ;;
-  *) echo "Usage: mise run backfill [local|staging|prod]" >&2; exit 1 ;;
-esac
 '''
 
 [tasks."db:pull"]
@@ -107,16 +84,34 @@ pnpm exec wrangler d1 execute DB --local --file="$dump" -y
 pnpm exec wrangler d1 migrations apply DB --local
 '''
 
-[tasks.cf-typegen]
+[tasks."generate:auth"]
+description = "Regenerate the Better Auth Drizzle schema from auth.ts"
+run = "better-auth generate --config src/server/auth.ts --output src/server/db/auth-schema.ts -y"
+
+[tasks.backfill]
+description = "Backfill historical Slack reactions into D1 [local (default)|staging|prod]. Needs SLACK_BOT_TOKEN."
+run = '''
+node scripts/backfill.ts
+env="${1:-local}"
+case "$env" in
+  local) pnpm exec wrangler d1 execute DB --file=./backfill.sql --local -y ;;
+  staging) pnpm exec wrangler d1 execute DB --file=./backfill.sql --remote --env staging -y ;;
+  prod)
+    printf "Apply backfill to PRODUCTION D1? (y/N) "; read -r reply
+    case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
+    pnpm exec wrangler d1 execute DB --file=./backfill.sql --remote -y ;;
+  *) echo "Usage: mise run backfill [local|staging|prod]" >&2; exit 1 ;;
+esac
+'''
+
+[tasks."generate:types"]
 description = "Generate the Env type from wrangler config (worker-configuration.d.ts)"
-run = "pnpm exec wrangler types"
+run = "pn run generate:types"
 
 [tasks.deploy]
 description = "Build + migrate + deploy [staging (default)|prod]. Prod asks for confirmation."
 # Build before migrating so a failed typecheck/build never leaves the remote DB
-# schema ahead of the deployed code. SENTRY_RELEASE ties the worker + uploaded
-# sourcemaps to the deployed commit; unquoted $wrangler_env is deliberate word
-# splitting for the optional `--env staging` pair.
+# schema ahead of the deployed code. 
 run = '''
 target="${1:-staging}"
 case "$target" in
