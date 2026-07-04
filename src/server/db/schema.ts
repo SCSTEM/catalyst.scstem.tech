@@ -24,6 +24,8 @@ export const reactions = sqliteTable(
     index("idx_reactions_emoji").on(table.emoji),
     index("idx_reactions_created_at").on(table.createdAt),
     index("idx_reactions_user_channel_created").on(table.userId, table.channelId, table.createdAt),
+    // Speeds season-scoped emoji queries (WHERE emoji IN (...) AND created_at range).
+    index("idx_reactions_emoji_created").on(table.emoji, table.createdAt),
   ],
 );
 

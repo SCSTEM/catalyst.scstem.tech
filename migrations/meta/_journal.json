@@ -43,6 +43,13 @@
       "when": 1782043859661,
       "tag": "0005_eminent_la_nuit",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1783191490962,
+      "tag": "0006_mighty_blacklash",
+      "breakpoints": true
     }
   ]
 }

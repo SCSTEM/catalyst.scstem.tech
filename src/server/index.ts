@@ -2,6 +2,8 @@ import * as Sentry from "@sentry/cloudflare";
 
 import { app } from "./app";
 import { createDb } from "./db/client";
+import { refreshEmojiImages } from "./lib/db";
+import { reconcileUsers, verifyAndRepairAggregates } from "./lib/reconcile";
 import { createSlackApp } from "./slack";
 import { syncRoles } from "./slack/roleSync";
 
@@ -30,10 +32,28 @@ const handler = {
     env: Env,
     ctx: ExecutionContext,
   ): Promise<void> {
-    // Hourly: refresh Slack-derived roles from channel membership.
+    // Daily maintenance (06:00 UTC): reconcile reactor identities from Slack,
+    // refresh custom-emoji art, and verify aggregate integrity. Each job is
+    // isolated so one failure never skips the rest. Role sync stays here until
+    // Plan 03 replaces Slack-derived roles with manual assignment.
     ctx.waitUntil(
       (async () => {
         const db = createDb(env.DB);
+        try {
+          await reconcileUsers(env, db);
+        } catch (err) {
+          console.error("User reconciliation failed:", err);
+        }
+        try {
+          await refreshEmojiImages(env.DB, env.SLACK_BOT_TOKEN);
+        } catch (err) {
+          console.error("Emoji image refresh failed:", err);
+        }
+        try {
+          await verifyAndRepairAggregates(db);
+        } catch (err) {
+          console.error("Aggregate integrity check failed:", err);
+        }
         try {
           await syncRoles(env, db);
         } catch (err) {

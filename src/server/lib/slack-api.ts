@@ -42,3 +42,48 @@ export async function slackApi<T>(
 
   throw new Error(`Slack API ${method}: rate limited after ${MAX_RETRIES} retries`);
 }
+
+export type SlackUserProfile = {
+  displayName: string;
+  avatarUrl: string;
+  email: string | null;
+};
+
+type SlackUserInfoResponse = {
+  user: {
+    id: string;
+    profile: {
+      display_name?: string;
+      real_name?: string;
+      image_72?: string;
+      image_192?: string;
+      email?: string;
+    };
+  };
+};
+
+/**
+ * Fetch a single Slack user's profile via `users.info` (requires the
+ * `users:read` bot scope; email needs `users:read.email`). Returns `null` on
+ * any Slack error so callers can log-and-continue — a profile fetch never
+ * blocks the work that discovered the user. `displayName` falls back to the
+ * user id so it is never empty (an empty stored name is the signal that a row
+ * still needs reconciling).
+ */
+export async function fetchSlackUser(
+  token: string,
+  userId: string,
+): Promise<SlackUserProfile | null> {
+  try {
+    const res = await slackApi<SlackUserInfoResponse>(token, "users.info", { user: userId });
+    const profile = res.user.profile;
+    return {
+      displayName: profile.display_name || profile.real_name || userId,
+      avatarUrl: profile.image_192 || profile.image_72 || "",
+      email: profile.email ?? null,
+    };
+  } catch (e) {
+    console.error(`fetchSlackUser failed for ${userId}`, e);
+    return null;
+  }
+}

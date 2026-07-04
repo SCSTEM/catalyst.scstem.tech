@@ -32,8 +32,9 @@
     },
   },
   "triggers": {
-    // Hourly: refresh Slack-derived roles from channel membership.
-    "crons": ["0 * * * *"],
+    // Daily at 06:00 UTC: reconcile reactor identities, refresh emoji art,
+    // verify aggregate integrity, and (until Plan 03) refresh Slack roles.
+    "crons": ["0 6 * * *"],
   },
   "vars": {
     "PRODUCTION": true,

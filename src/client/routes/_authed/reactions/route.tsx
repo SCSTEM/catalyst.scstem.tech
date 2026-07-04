@@ -14,10 +14,11 @@ import { Tabs, TabsList, TabsTrigger } from "@client/components/ui/primitives/ta
 import { useSlackCustomEmojis } from "@client/hooks/queries";
 import { useFrcSeasons } from "@client/hooks/useFrcSeasons";
 import { StatsFiltersProvider, useStatsFilters } from "@client/hooks/useStatsFilter";
-import { capitalizeWord, chartIntervals, cn } from "@client/lib/utils";
+import { capitalizeWord, chartIntervals } from "@client/lib/utils";
 import { SelectLabel } from "@radix-ui/react-select";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import { cn } from "cnfast";
 import { RefreshCw } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useMediaQuery } from "usehooks-ts";
@@ -143,7 +144,7 @@ function StatsRoute() {
             <TabsList className="h-full min-w-0 flex-1">
               <div
                 ref={tabsScrollRef}
-                className="flex h-full w-full [scrollbar-width:none] overflow-x-auto md:overflow-visible [&::-webkit-scrollbar]:hidden"
+                className="flex h-full w-full scrollbar-none overflow-x-auto md:overflow-visible [&::-webkit-scrollbar]:hidden"
                 style={{
                   maskImage: tabsMaskImage,
                   WebkitMaskImage: tabsMaskImage,

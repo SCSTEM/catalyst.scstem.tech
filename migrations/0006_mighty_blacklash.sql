@@ -1,0 +1,1 @@
+CREATE INDEX `idx_reactions_emoji_created` ON `reactions` (`emoji`,`created_at`);

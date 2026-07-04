@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { count, desc, eq } from "drizzle-orm";
+import { count, desc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 
 import { reactions, users } from "../db/schema";
@@ -27,8 +27,11 @@ export const rankingsRoute = new Hono<AppEnv>()
       .select({
         userId: reactions.userId,
         count: count(),
-        displayName: users.displayName,
-        avatarUrl: users.avatarUrl,
+        // Coalesce the left-join miss (reactor with no `users` row yet) to ""
+        // so the whole API uses one contract: displayName/avatarUrl are always
+        // strings, never null.
+        displayName: sql<string>`coalesce(${users.displayName}, '')`,
+        avatarUrl: sql<string>`coalesce(${users.avatarUrl}, '')`,
       })
       .from(reactions)
       .leftJoin(users, eq(reactions.userId, users.userId))

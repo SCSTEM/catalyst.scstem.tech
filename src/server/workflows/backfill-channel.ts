@@ -1,9 +1,10 @@
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import { WorkflowEntrypoint } from "cloudflare:workers";
-import { count } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 
 import { createDb } from "../db/client";
-import { reactions, reactionTotals, userEmojiCounts } from "../db/schema";
+import { reactions, users } from "../db/schema";
+import { ensureProfiles } from "../lib/reconcile";
 import { slackApi } from "../lib/slack-api";
 
 const MAX_PAGES = 500;
@@ -64,9 +65,9 @@ export class BackfillChannelWorkflow extends WorkflowEntrypoint<Env, BackfillPar
             continue;
           }
           for (const reaction of msg.reactions) {
-            for (const userId of reaction.users) {
+            for (const reactorId of reaction.users) {
               pageReactions.push({
-                userId,
+                userId: reactorId,
                 emoji: reaction.name,
                 channelId,
                 messageTs: msg.ts,
@@ -116,31 +117,33 @@ export class BackfillChannelWorkflow extends WorkflowEntrypoint<Env, BackfillPar
       return;
     }
 
-    // ── Rebuild aggregate tables ──
+    // ── Reconcile discovered reactors ──
+    //
+    // Aggregates (reaction_totals / user_emoji_counts) are maintained by the
+    // AFTER INSERT triggers on `reactions` — the `onConflictDoNothing` inserts
+    // above increment them for genuinely-new rows and no-op (no trigger) on
+    // re-runs, so a repeated backfill never double-counts. What backfill still
+    // owns is identity: reactors with no `users` row (or an unpopulated name)
+    // get a Slack profile so they aren't left unattributed on the board.
 
-    await step.do("rebuild-aggregates", async () => {
+    await step.do("reconcile-users", async () => {
       const db = createDb(this.env.DB);
-
-      const emojiCounts = db
-        .select({ emoji: reactions.emoji, count: count().as("count") })
+      const missing = await db
+        .selectDistinct({ userId: reactions.userId })
         .from(reactions)
-        .groupBy(reactions.emoji);
-
-      const userEmoji = db
-        .select({
-          userId: reactions.userId,
-          emoji: reactions.emoji,
-          count: count().as("count"),
-        })
-        .from(reactions)
-        .groupBy(reactions.userId, reactions.emoji);
-
-      await db.batch([
-        db.delete(reactionTotals),
-        db.insert(reactionTotals).select(emojiCounts),
-        db.delete(userEmojiCounts),
-        db.insert(userEmojiCounts).select(userEmoji),
-      ]);
+        .leftJoin(users, eq(users.userId, reactions.userId))
+        .where(
+          and(
+            eq(reactions.channelId, channelId),
+            or(isNull(users.userId), eq(users.displayName, "")),
+          ),
+        );
+      const reconciled = await ensureProfiles(
+        token,
+        db,
+        missing.map((r) => r.userId),
+      );
+      return { reconciled };
     });
 
     // ── Notify completion ──
