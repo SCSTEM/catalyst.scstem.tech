@@ -16,18 +16,13 @@ let slackApp: ReturnType<typeof createSlackApp>;
 const handler = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    // Wrap the D1 binding so each query emits a Sentry span.
-    const tracedEnv: Env = {
-      ...env,
-      DB: Sentry.instrumentD1WithSentry(env.DB),
-    };
 
     if (url.pathname === "/api/slack/events") {
-      slackApp ??= createSlackApp(tracedEnv);
+      slackApp ??= createSlackApp(env);
       return slackApp.run(request, ctx);
     }
 
-    return app.fetch(request, tracedEnv, ctx);
+    return app.fetch(request, env, ctx);
   },
 
   async scheduled(
