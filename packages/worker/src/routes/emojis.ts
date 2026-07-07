@@ -9,6 +9,7 @@ import {
   userEmojiCounts,
   users,
 } from "../db/schema";
+import { edgeCache } from "../lib/cache";
 import { seasonCondition } from "../util";
 import { idsLimitSeasonQuery, idsQuery } from "./validation";
 
@@ -33,7 +34,7 @@ type EmojiReactor = {
 
 export const emojisRoute = new Hono<{ Bindings: Env }>()
   // /emojis - map of emoji name to image URL, for all emojis.
-  .get("/", async (c) => {
+  .get("/", edgeCache(3600), async (c) => {
     const db = drizzle(c.env.DB);
 
     const rows = await db
@@ -48,12 +49,11 @@ export const emojisRoute = new Hono<{ Bindings: Env }>()
       map[row.name] = row.imageUrl;
     }
 
-    c.header("Cache-Control", "public, max-age=3600");
     return c.json(map);
   })
 
   // /emojis/parrots - list of parrots and their total reaction counts, ordered by count desc then name asc.
-  .get("/parrots", async (c) => {
+  .get("/parrots", edgeCache(60), async (c) => {
     const db = drizzle(c.env.DB);
 
     const rows = await db
@@ -71,7 +71,7 @@ export const emojisRoute = new Hono<{ Bindings: Env }>()
   })
 
   // /emojis/profiles?ids=emoji1,emoji2,... - profile for each emoji, keyed by emoji name. Profile includes total count, first reactor, and top reactor.
-  .get("/profiles", zValidator("query", idsQuery), async (c) => {
+  .get("/profiles", edgeCache(60), zValidator("query", idsQuery), async (c) => {
     const db = drizzle(c.env.DB);
     const { ids } = c.req.valid("query");
 
@@ -175,52 +175,57 @@ export const emojisRoute = new Hono<{ Bindings: Env }>()
   })
 
   // /emojis/users?ids=emoji1,emoji2,...&limit=N&season=S - top N reactors for each emoji, season-scoped. Reactor includes userId, displayName, avatarUrl, and reaction count for that emoji and season.
-  .get("/users", zValidator("query", idsLimitSeasonQuery), async (c) => {
-    const db = drizzle(c.env.DB);
-    const { ids, limit, season } = c.req.valid("query");
+  .get(
+    "/users",
+    edgeCache(60),
+    zValidator("query", idsLimitSeasonQuery),
+    async (c) => {
+      const db = drizzle(c.env.DB);
+      const { ids, limit, season } = c.req.valid("query");
 
-    // Top `limit` reactors per emoji, season-scoped.
-    const ranked = db.$with("ranked").as(
-      db
+      // Top `limit` reactors per emoji, season-scoped.
+      const ranked = db.$with("ranked").as(
+        db
+          .select({
+            emoji: reactions.emoji,
+            userId: reactions.userId,
+            count: count().as("count"),
+            rn: sql<number>`row_number() over (partition by ${reactions.emoji} order by count(*) desc)`.as(
+              "rn",
+            ),
+          })
+          .from(reactions)
+          .where(and(inArray(reactions.emoji, ids), seasonCondition(season)))
+          .groupBy(reactions.emoji, reactions.userId),
+      );
+
+      const rows = await db
+        .with(ranked)
         .select({
-          emoji: reactions.emoji,
-          userId: reactions.userId,
-          count: count().as("count"),
-          rn: sql<number>`row_number() over (partition by ${reactions.emoji} order by count(*) desc)`.as(
-            "rn",
-          ),
+          emoji: ranked.emoji,
+          userId: ranked.userId,
+          count: ranked.count,
+          displayName: users.displayName,
+          avatarUrl: users.avatarUrl,
         })
-        .from(reactions)
-        .where(and(inArray(reactions.emoji, ids), seasonCondition(season)))
-        .groupBy(reactions.emoji, reactions.userId),
-    );
+        .from(ranked)
+        .leftJoin(users, eq(ranked.userId, users.userId))
+        .where(lte(ranked.rn, limit))
+        .orderBy(ranked.emoji, desc(ranked.count));
 
-    const rows = await db
-      .with(ranked)
-      .select({
-        emoji: ranked.emoji,
-        userId: ranked.userId,
-        count: ranked.count,
-        displayName: users.displayName,
-        avatarUrl: users.avatarUrl,
-      })
-      .from(ranked)
-      .leftJoin(users, eq(ranked.userId, users.userId))
-      .where(lte(ranked.rn, limit))
-      .orderBy(ranked.emoji, desc(ranked.count));
+      const byEmoji: Record<string, EmojiReactor[]> = {};
+      for (const id of ids) {
+        byEmoji[id] = [];
+      }
+      for (const row of rows) {
+        byEmoji[row.emoji]?.push({
+          userId: row.userId,
+          count: row.count,
+          displayName: row.displayName ?? "",
+          avatarUrl: row.avatarUrl ?? "",
+        });
+      }
 
-    const byEmoji: Record<string, EmojiReactor[]> = {};
-    for (const id of ids) {
-      byEmoji[id] = [];
-    }
-    for (const row of rows) {
-      byEmoji[row.emoji]?.push({
-        userId: row.userId,
-        count: row.count,
-        displayName: row.displayName ?? "",
-        avatarUrl: row.avatarUrl ?? "",
-      });
-    }
-
-    return c.json(byEmoji);
-  });
+      return c.json(byEmoji);
+    },
+  );
