@@ -2,9 +2,11 @@ import { min } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { reactions } from "../db/schema";
+import { edgeCache } from "../lib/cache";
 
 export const metadataRoute = new Hono<{ Bindings: Env }>().get(
   "/",
+  edgeCache(3600),
   async (c) => {
     const db = drizzle(c.env.DB);
 

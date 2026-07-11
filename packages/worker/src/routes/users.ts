@@ -3,6 +3,7 @@ import { and, count, desc, inArray, lte, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { reactions, users } from "../db/schema";
+import { edgeCache } from "../lib/cache";
 import { seasonCondition } from "../util";
 import { idsLimitSeasonQuery } from "./validation";
 
@@ -12,6 +13,7 @@ type UserEmojis = {
 };
 
 export const usersRoute = new Hono<{ Bindings: Env }>()
+  .use("/*", edgeCache(60))
 
   // /users/emojis?ids=userid1,userid2,...&limit=N&season=S - top N emojis for each user, season-scoped. Emoji includes name and count.
   .get("/emojis", zValidator("query", idsLimitSeasonQuery), async (c) => {
