@@ -3,11 +3,13 @@ import { count, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { reactions, users } from "../db/schema";
+import { edgeCache } from "../lib/cache";
 import { getTopReactionCounts } from "../lib/stats";
 import { seasonCondition } from "../util";
 import { limitSeasonQuery } from "./validation";
 
 export const rankingsRoute = new Hono<{ Bindings: Env }>()
+  .use("/*", edgeCache(60))
   // /rankings/emojis?limit=N&season=S - top N emojis by reaction count.
   .get("/emojis", zValidator("query", limitSeasonQuery), async (c) => {
     const db = drizzle(c.env.DB);

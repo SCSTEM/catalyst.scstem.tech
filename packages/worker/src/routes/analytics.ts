@@ -2,19 +2,13 @@ import { zValidator } from "@hono/zod-validator";
 import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
-import { cache } from "hono/cache";
 import { reactions, users } from "../db/schema";
+import { edgeCache } from "../lib/cache";
 import { getReactionTrendSeries } from "../lib/stats";
 import { trendsQuery } from "./validation";
 
 export const analyticsRoute = new Hono<{ Bindings: Env }>()
-  .use(
-    "/*",
-    cache({
-      cacheName: "catalyst-analytics",
-      cacheControl: "public, max-age=300",
-    }),
-  )
+  .use("/*", edgeCache(300))
   // /analytics/emoji-trends?period=P&limit=N&season=S - per-period reaction
   // counts for the top N emojis in the season.
   .get("/emoji-trends", zValidator("query", trendsQuery), async (c) => {
