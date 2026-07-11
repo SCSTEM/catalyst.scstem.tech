@@ -109,7 +109,8 @@ run = "pn run generate:types"
 
 [tasks.deploy]
 description = "Build + migrate + deploy [staging (default)|prod]. Prod asks for confirmation."
-# Build before migrating so a failed typecheck/build never leaves the remote DB
+# Build, then dry-run the deploy, before migrating — so neither a failed
+# typecheck/build nor a bundle wrangler would reject can leave the remote DB
 # schema ahead of the deployed code.
 run = '''
 target="${1:-staging}"
@@ -129,6 +130,7 @@ esac
 export VITE_SENTRY_RELEASE="$(git rev-parse --short HEAD)"
 export VITE_SENTRY_ENVIRONMENT="$sentry_env"
 mise run build
+pn exec wrangler deploy --dry-run $wrangler_env
 pn exec wrangler d1 migrations apply DB --remote $wrangler_env
 pn exec wrangler deploy $wrangler_env --var "SENTRY_RELEASE:$VITE_SENTRY_RELEASE"
 '''

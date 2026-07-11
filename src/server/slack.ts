@@ -1,5 +1,9 @@
+import { effectiveRole } from "@shared/schemas";
+import { eq } from "drizzle-orm";
 import { SlackApp } from "slack-cloudflare-workers";
 
+import { createDb } from "./db/client";
+import { users } from "./db/schema";
 import {
   addEmoji,
   addReaction,
@@ -11,6 +15,23 @@ import {
 } from "./lib/db";
 import { slackApi } from "./lib/slack-api";
 
+/** True only if the given Slack user resolves to a lead_mentor. */
+async function isLeadMentor(env: Env, slackUserId: string): Promise<boolean> {
+  const db = createDb(env.DB);
+  const [person] = await db
+    .select({ slackRole: users.slackRole, roleOverride: users.roleOverride })
+    .from(users)
+    .where(eq(users.userId, slackUserId))
+    .limit(1);
+  if (!person) {
+    return false;
+  }
+  return (
+    effectiveRole({ slackRole: person.slackRole, roleOverride: person.roleOverride }) ===
+    "lead_mentor"
+  );
+}
+
 export function createSlackApp(env: Env) {
   const app = new SlackApp({ env });
 
@@ -21,6 +42,9 @@ export function createSlackApp(env: Env) {
   });
 
   app.command("/backfill", async ({ payload, context }) => {
+    if (!(await isLeadMentor(env, payload.user_id))) {
+      return "You're not authorized to run backfill — lead mentors only.";
+    }
     try {
       await context.client.views.open({
         trigger_id: payload.trigger_id,
@@ -84,6 +108,15 @@ export function createSlackApp(env: Env) {
 
       if (!dateValue || !metadata.channelId) {
         console.error("Missing date or channel in backfill submission");
+        return;
+      }
+
+      if (!(await isLeadMentor(env, metadata.userId))) {
+        await slackApi(env.SLACK_BOT_TOKEN, "chat.postEphemeral", {
+          channel: metadata.channelId,
+          user: metadata.userId,
+          text: "You're not authorized to run backfill — lead mentors only.",
+        });
         return;
       }
 

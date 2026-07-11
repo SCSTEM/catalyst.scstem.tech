@@ -6,4 +6,16 @@ allowBuilds:
   better-sqlite3: true
   "@sentry/cli": true
   sharp: false
-  '@prisma/client': true
+  "@prisma/client": true
+
+# Refuse to install any package version published less than 7 days ago (10080
+# minutes). Guards against a compromised fresh release landing in the tree.
+minimumReleaseAge: 10080
+# Temporary: typescript 7.0.2 (published 2026-07-08) is younger than the gate and
+# is needed by Plan 06 Change 2. TypeScript 7 also ships its per-platform native
+# binaries as same-day-published @typescript/typescript-* optionalDependencies,
+# so both must be excluded together. Remove after ~2026-07-15, once 7.0.2 clears
+# the 7-day window.
+minimumReleaseAgeExclude:
+  - typescript
+  - "@typescript/*"

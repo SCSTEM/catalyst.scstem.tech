@@ -19,9 +19,10 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
-    // Sourcemap upload only runs with Sentry credentials (deploys); a plain
-    // `vite build` needs none. Release vars are exported by `mise run deploy`.
-    process.env.SENTRY_AUTH_TOKEN
+    // Publish a Sentry release only from a real deploy. `mise run deploy` exports
+    // VITE_SENTRY_RELEASE; a bare `vite build` does not, so local builds never
+    // upload — even though mise loads SENTRY_AUTH_TOKEN from .dev.vars into every shell.
+    process.env.SENTRY_AUTH_TOKEN && process.env.VITE_SENTRY_RELEASE
       ? sentryVitePlugin({
           org: process.env.SENTRY_ORG,
           project: "catalyst-web",
@@ -30,7 +31,10 @@ export default defineConfig({
             name: process.env.VITE_SENTRY_RELEASE,
             deploy: { env: process.env.VITE_SENTRY_ENVIRONMENT ?? "development" },
           },
-          sourcemaps: { filesToDeleteAfterUpload: ["./dist/**/*.map"] },
+          // Delete only the client (browser) maps after upload — the Worker's own
+          // map (dist/catalyst_api/index.js.map) must survive for `wrangler deploy`
+          // to upload it (wrangler.jsonc upload_source_maps).
+          sourcemaps: { filesToDeleteAfterUpload: ["./dist/client/**/*.map"] },
         })
       : undefined,
     cloudflare(),

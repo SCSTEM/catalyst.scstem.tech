@@ -27,7 +27,7 @@ mise run db:migrate:staging  # apply to staging D1
 mise run db:migrate:prod     # apply to prod D1 (confirmation prompt)
 mise run db:pull             # pull staging D1 into local (wipes local first); `db:pull prod`
 mise run generate:auth       # regenerate src/server/db/auth-schema.ts from auth.ts
-mise run cf-typegen          # regenerate worker-configuration.d.ts from wrangler.jsonc
+mise run generate:types      # regenerate worker-configuration.d.ts from wrangler.jsonc
 
 # Backfill historical Slack reactions (requires SLACK_BOT_TOKEN)
 mise run backfill            # generate SQL + apply to local D1; `backfill staging` / `backfill prod`
@@ -36,7 +36,7 @@ mise run backfill            # generate SQL + apply to local D1; `backfill stagi
 mise run deploy              # staging (default); `deploy prod` confirms interactively
 ```
 
-- **Package manager is pnpm.** A system-level `minimumReleaseAge` age-gate blocks packages newer than ~7 days — NEVER disable/override it; pin to older versions if an install is blocked.
+- **Package manager is pnpm.** A repo-level `minimumReleaseAge` age-gate in `pnpm-workspace.yaml` (7 days = 10080 minutes) blocks packages newer than ~7 days — NEVER disable/override it; pin to older versions if an install is blocked. Time-critical exceptions go in `minimumReleaseAgeExclude`, not by lowering the gate.
 - **Local** is the default for D1 commands. **Staging** is the default for `db:pull` and `deploy`. **Production** always needs an explicit `prod` argument and confirms interactively.
 - **Config ownership:** structural non-secret vars (`PRODUCTION`, `SENTRY_ENVIRONMENT`) live only in `wrangler.jsonc` `vars`; runtime secrets in `wrangler secret put` / `.dev.vars`; build/deploy vars (`CLOUDFLARE_API_TOKEN`, `SENTRY_AUTH_TOKEN`, `VITE_SENTRY_DSN`) in `.dev.vars`. Table in `README.md`. Sentry is required in staging/prod, optional in dev — builds work without any Sentry credentials.
 

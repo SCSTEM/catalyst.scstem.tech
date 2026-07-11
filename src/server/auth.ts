@@ -1,8 +1,14 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { slack, type SlackProfile } from "better-auth/social-providers";
 
 import { createDb } from "./db/client";
 import * as schema from "./db/schema";
+
+// wrangler.jsonc ships this literal until Carson fills in the real SC2
+// workspace id. Typed as `string` (not inferred as a literal) so the equality
+// check below still compiles once the real id replaces it.
+const SLACK_TEAM_ID_PLACEHOLDER: string = "REPLACE_WITH_SC2_TEAM_ID";
 
 /**
  * Build a Better Auth instance. Workers has no module-global `env`, so the D1
@@ -16,6 +22,17 @@ import * as schema from "./db/schema";
  * factory means the runtime config and the generated schema cannot drift.
  */
 export function createAuth(env?: Env, ctx?: { waitUntil: (promise: Promise<unknown>) => void }) {
+  if (env && (!env.SLACK_TEAM_ID || env.SLACK_TEAM_ID === SLACK_TEAM_ID_PLACEHOLDER)) {
+    throw new Error(
+      "SLACK_TEAM_ID is not configured (wrangler.jsonc `vars`) — refusing to serve requests with Slack sign-in unrestricted to any workspace.",
+    );
+  }
+
+  const slackOptions = {
+    clientId: env?.SLACK_CLIENT_ID ?? "placeholder",
+    clientSecret: env?.SLACK_CLIENT_SECRET ?? "placeholder",
+  };
+
   return betterAuth({
     appName: "Catalyst",
     basePath: "/api/auth",
@@ -31,8 +48,23 @@ export function createAuth(env?: Env, ctx?: { waitUntil: (promise: Promise<unkno
     session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
     socialProviders: {
       slack: {
-        clientId: env?.SLACK_CLIENT_ID ?? "placeholder",
-        clientSecret: env?.SLACK_CLIENT_SECRET ?? "placeholder",
+        ...slackOptions,
+        // Sign-in is restricted to the SC2 Slack workspace. Delegate to the stock
+        // provider for the userinfo fetch/mapping, then reject any profile whose
+        // team_id claim isn't ours. Returning null makes Better Auth's OAuth
+        // callback fail cleanly with its `unable_to_get_user_info` error redirect —
+        // no user, account, or session row is ever written.
+        getUserInfo: async (token) => {
+          const info = await slack(slackOptions).getUserInfo(token);
+          if (!info) {
+            return null;
+          }
+          const profile = info.data as SlackProfile;
+          if (env?.SLACK_TEAM_ID && profile["https://slack.com/team_id"] !== env.SLACK_TEAM_ID) {
+            return null;
+          }
+          return info;
+        },
       },
     },
     // Hand post-response work (session writes, cleanup, rate-limit updates) to the

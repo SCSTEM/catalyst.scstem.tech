@@ -143,7 +143,7 @@ Run `mise tasks` for the full list. The essentials:
 | `mise run db:migrate:{local,staging,prod}` | Apply migrations to a D1 database                                               |
 | `mise run db:pull [staging\|prod]`         | Pull remote D1 data into local D1                                               |
 | `mise run generate:auth`                   | Regenerate `src/server/db/auth-schema.ts` (BetterAuth tables — never hand-edit) |
-| `mise run cf-typegen`                      | Regenerate the `Env` type from `wrangler.jsonc`                                 |
+| `mise run generate:types`                  | Regenerate the `Env` type from `wrangler.jsonc`                                 |
 | `mise run backfill [local\|staging\|prod]` | Backfill historical Slack reactions                                             |
 | `mise run deploy [staging\|prod]`          | Build + migrate + deploy (prod asks for confirmation)                           |
 
