@@ -31,7 +31,7 @@ export function categorizeEmojis(
   }
 
   return [...categoryTotals.entries()]
-    .sort((a, b) => b[1] - a[1])
+    .toSorted((a, b) => b[1] - a[1])
     .map(([category, count], i) => ({
       category,
       count,

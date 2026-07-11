@@ -18,8 +18,11 @@
     "import/no-duplicates": "error",
     "unicorn/prefer-node-protocol": "error",
     "unicorn/consistent-function-scoping": "off",
-    "import/no-unassigned-import": "off",
     "eslint/no-await-in-loop": "off",
+    "react/react-compiler": "error",
+    "react-perf/jsx-no-new-object-as-prop": "off",
+    "react-perf/jsx-no-jsx-as-prop": "off",
+    "import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }],
     "curly": ["warn", "all", "consistent"]
   },
   "ignorePatterns": [
@@ -38,6 +41,7 @@
         "jsx-a11y/prefer-tag-over-role": "off",
         "react-perf/jsx-no-new-object-as-prop": "off",
         "react-perf/jsx-no-new-function-as-prop": "off",
+        "react/jsx-no-constructed-context-values": "off",
         "no-shadow": "off"
       }
     },

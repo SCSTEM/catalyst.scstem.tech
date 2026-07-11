@@ -3,6 +3,7 @@
     "oxc.oxc-vscode",
     "bradlc.vscode-tailwindcss",
     "cloudflare.cloudflare-workers-bindings-extension",
-    "yoavbls.pretty-ts-errors"
+    "yoavbls.pretty-ts-errors",
+    "TypeScriptTeam.native-preview"
   ]
 }

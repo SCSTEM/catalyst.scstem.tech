@@ -76,10 +76,7 @@ export async function getReactionTrendSeries(
     }
   }
 
-  const series = [...periodMap.entries()].map(([p, data]) => ({
-    period: p,
-    ...data,
-  }));
+  const series = [...periodMap.entries()].map(([p, data]) => Object.assign({ period: p }, data));
 
   return { keys, series };
 }

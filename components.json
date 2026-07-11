@@ -14,7 +14,7 @@
   "rtl": false,
   "aliases": {
     "components": "@client/components",
-    "utils": "@client/lib/utils",
+    "utils": "cnfast",
     "ui": "@client/components/ui/primitives",
     "lib": "@client/lib",
     "hooks": "@client/hooks"

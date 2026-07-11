@@ -6,10 +6,9 @@
   },
   "oxc.enable": true,
 
-  // Use the workspace TypeScript (6.x), not VS Code's bundled version.
   "js/ts.tsdk.path": "node_modules/typescript/lib",
   "js/ts.tsdk.promptToUseWorkspaceVersion": true,
-  // Prefer the @/@server/@shared aliases over relative specifiers in imports.
+  "js/ts.experimental.useTsgo": true,
   "js/ts.preferences.importModuleSpecifier": "non-relative",
 
   // Tailwind v4 IntelliSense in CSS + the cva/cx/cn helpers.

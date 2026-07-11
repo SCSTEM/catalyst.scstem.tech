@@ -13,7 +13,7 @@ function RouteComponent() {
 
   const visibleParrots = (parrots ?? [])
     .filter((p) => p.count > 0)
-    .sort((a, b) => b.count - a.count);
+    .toSorted((a, b) => b.count - a.count);
 
   return (
     <>

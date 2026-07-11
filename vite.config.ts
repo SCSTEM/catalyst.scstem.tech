@@ -1,10 +1,11 @@
 import path from "node:path";
 
 import { cloudflare } from "@cloudflare/vite-plugin";
+import babel from "@rolldown/plugin-babel";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
-import react from "@vitejs/plugin-react";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
@@ -18,6 +19,9 @@ export default defineConfig({
       generatedRouteTree: "./src/client/routeTree.gen.ts",
     }),
     react(),
+    babel({
+      presets: [reactCompilerPreset()],
+    }),
     tailwindcss(),
     // Publish a Sentry release only from a real deploy. `mise run deploy` exports
     // VITE_SENTRY_RELEASE; a bare `vite build` does not, so local builds never
