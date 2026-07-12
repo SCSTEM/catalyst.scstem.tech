@@ -9,78 +9,26 @@ one-stop team-management system — a lightweight "CRM" for students, parents, a
 **supplements** the tools the team already lives in (Slack, Google Workspace/Calendar); it does
 not replace them.
 
-> **Scope at a glance — what's live vs. planned.** Catalyst is built incrementally. The table
-> below is the honest state of things so this README never over-promises.
-
-| Area                                                                         | Status                                 |
-| ---------------------------------------------------------------------------- | -------------------------------------- |
-| Slack sign-in + team roles                                                   | ✅ Live                                |
-| Emoji-reaction leaderboard (emojis, reactors, trends, parrots)               | ✅ Live                                |
-| Admin pane (role management, channel settings)                               | ✅ Live (being reshaped — see roadmap) |
-| **Account & access management** (manual roles, enable/disable, ops controls) | 🔨 Next                                |
-| **Slack user-group management** (roles → Slack groups)                       | 📐 Planned (fast-follow)               |
-| **Attendance & event tracking** (Google Calendar / Slack-poll supplement)    | 🗺️ Mid-term                            |
-| **Roster** (parent↔student links, contact info)                              | 🗺️ Mid-term                            |
-| Multi-program / SC2-wide structure                                           | 🔭 Long-term, only if cheap            |
-
 The visual system lives in [`DESIGN.md`](./DESIGN.md).
 
----
+## Development
 
-## Roadmap & scope
+### Prerequisites
 
-Catalyst's north star is a single place for the team to manage **people, participation, and
-team culture** — without becoming yet another silo. Direction, in order:
+- [mise](https://mise.jdx.dev/) — task runner + tool/env manager (provisions Node + pnpm)
+- A [Cloudflare](https://dash.cloudflare.com) account (for deploys / remote D1)
+- A [Slack](https://api.slack.com/apps) workspace you can create apps in
 
-1. **Account & access management** _(next)_ — turn the `users` table into a real, managed
-   roster: roles assigned **inside Catalyst** (no longer derived from Slack channels), accounts
-   that can be **enabled/disabled** (access) and shown/hidden (membership), and admin **ops
-   controls** (sync/backfill status, trigger a backfill, refresh emoji images).
-2. **Slack user-group management** _(fast-follow)_ — invert the Slack relationship: Catalyst
-   becomes the source of truth for roles and **pushes** role-based membership _out_ to Slack
-   user groups, with lead-mentors creating/removing groups from Catalyst. _(SC2's paid Slack plan
-   supports this; adds the `usergroups:read`/`write` scopes.)_
-3. **Attendance & event tracking** _(mid-term)_ — supplement Google Calendar and Slack
-   attendance polls: see who's expected and who showed up.
-4. **Roster** _(mid-term)_ — contact info and parent↔student relationships.
-5. **Broader team management** _(long-term)_ — only generalized to multiple SC2 programs if it
-   stays cheap and actually simplifies the model.
+### Quick start
 
-The **emoji leaderboard stays** — as the deliberately _playful_ corner of an otherwise calm
-operations tool (see "two moods" in [`DESIGN.md`](./DESIGN.md)).
+```bash
+mise install                 # tools (Node, pnpm)
+mise run install             # dependencies (or: pnpm install)
+cp .dev.vars.example .dev.vars   # then fill in secrets (see below)
+mise run dev                 # local D1 migrate + Vite (SPA + API on :5173)
+```
 
----
-
-## How it works (today)
-
-- **Auth:** Sign in with Slack (BetterAuth, Slack OAuth only). A logged-in BetterAuth user is
-  bridged to a `users` row via their Slack `U…` id.
-- **Roles:** five tiers — `lead_mentor` (admin), `mentor`, `lead_student`, `student`, `parent`.
-  Effective role is `role_override ?? slack_role ?? "student"`.
-  - _Current:_ `slack_role` is derived from Slack channel membership and refreshed on login +
-    the daily 06:00 UTC cron; `lead_mentor` is override-only.
-  - _Direction:_ roles move to **manual assignment in Catalyst** and Slack-derivation is
-    dropped — see [`docs/plans/03`](./docs/plans).
-- **Reactions:** Slack `reaction_added` / `reaction_removed` events are written to D1 (with
-  pre-aggregated tables kept in sync by SQLite triggers) and surfaced as leaderboards at
-  `/reactions/{emojis,users,trends,parrots}`.
-
----
-
-## Design language
-
-Catalyst runs on **one design system with two moods**: the leaderboard turns it _up_ (loud,
-playful, neobrutalist), operations turn it _down_ (calm, dense, trustworthy) — same palette,
-type, and circuit-board DNA, anchored to SC2's brand. Light + dark, with a user toggle.
-
-- **Spec:** [`DESIGN.md`](./DESIGN.md)
-- **Interactive reference:** https://claude.ai/code/artifact/8b13dacb-b8df-4bdd-a5a9-09869e1912ed
-- **Hard rule:** every theme value lives in one tokens file (`src/client/styles/index.css`);
-  components never hardcode colors/shadows/radii/fonts.
-
----
-
-## Architecture
+### Architecture
 
 A **single pnpm package** deployed as **one Cloudflare Worker** (via `@cloudflare/vite-plugin`)
 that serves both the React SPA and the Hono API from the same origin.
@@ -92,62 +40,11 @@ that serves both the React SPA and the Hono API from the same origin.
 | `src/shared/` | Zod schemas + role helpers (browser-safe, imported by both sides)                                      |
 | `migrations/` | Drizzle-generated D1 migrations                                                                        |
 
-**Stack:** Cloudflare Workers + D1, Hono (type-safe RPC via `hono/client`),
-`slack-cloudflare-workers`, BetterAuth (Slack OAuth), React 19, TanStack Router + Query,
-Tailwind CSS v4 + shadcn/ui. Tooling is **oxlint + oxfmt**; tasks run through **mise**; package
-manager is **pnpm**.
 
-- **Worker routing:** `/api/slack/events` → the Slack SDK (signature-verified); everything else
-  → the Hono app (`src/server/app.ts`). The `scheduled` handler runs a cron job. Non-`/api/*`
-  paths are served as static SPA assets.
-- **Type-safe RPC:** `app.ts` exports `ApiType`; the client builds `hc<ApiType>("/")` with
-  cookie auth, so request/response types are inferred end-to-end with no codegen. The client
-  may only `import type` from the server (an oxlint boundary enforces this).
-- **Data model:** reactions use delete-on-remove; two pre-aggregated tables
-  (`reaction_totals`, `user_emoji_counts`) are kept in sync by SQLite triggers. `users` is the
-  canonical Slack-person record. Schema: `src/server/db/schema.ts`.
+## Configuration
 
----
 
-## Prerequisites
-
-- [mise](https://mise.jdx.dev/) — task runner + tool/env manager (provisions Node + pnpm)
-- A [Cloudflare](https://dash.cloudflare.com) account (for deploys / remote D1)
-- A [Slack](https://api.slack.com/apps) workspace you can create apps in
-
-## Quick start (local dev)
-
-```bash
-mise install                 # tools (Node, pnpm)
-mise run install             # dependencies (or: pnpm install)
-cp .dev.vars.example .dev.vars   # then fill in secrets (see below)
-mise run dev                 # local D1 migrate + Vite (SPA + API on :5173)
-```
-
-The UI is empty until there's data — sign in, then [backfill](#backfill-historical-data) or
-[pull remote data](#pull-remote-data-into-local-d1).
-
-## Common commands
-
-Run `mise tasks` for the full list. The essentials:
-
-| Task                                       | What it does                                                                    |
-| ------------------------------------------ | ------------------------------------------------------------------------------- |
-| `mise run dev`                             | Local D1 migrate + Vite dev server (`:5173`)                                    |
-| `mise run verify`                          | `typecheck` + `lint` (oxlint) + `fmt:check` (oxfmt)                             |
-| `mise run typecheck` / `lint` / `fmt`      | Individual checks                                                               |
-| `mise run generate:db`                     | Generate a Drizzle migration from `src/server/db/schema.ts`                     |
-| `mise run db:migrate:{local,staging,prod}` | Apply migrations to a D1 database                                               |
-| `mise run db:pull [staging\|prod]`         | Pull remote D1 data into local D1                                               |
-| `mise run generate:auth`                   | Regenerate `src/server/db/auth-schema.ts` (BetterAuth tables — never hand-edit) |
-| `mise run generate:types`                  | Regenerate the `Env` type from `wrangler.jsonc`                                 |
-| `mise run backfill [local\|staging\|prod]` | Backfill historical Slack reactions                                             |
-| `mise run deploy [staging\|prod]`          | Build + migrate + deploy (prod asks for confirmation)                           |
-
-> Always use `pnpm` / `pnpm exec` — never `npm`/`npx`/`bun`. A `minimumReleaseAge` (~7-day)
-> age-gate blocks brand-new packages; never disable it — pin to an older version instead.
-
-## Secrets & config
+### Secrets
 
 Every var has exactly one home:
 
@@ -157,8 +54,7 @@ Every var has exactly one home:
 | Runtime secrets (`BETTER_AUTH_*`, `SLACK_*`, `SENTRY_DSN`)                                             | `wrangler secret put` per env; `.dev.vars` for local dev       |
 | Build/deploy-time vars (`CLOUDFLARE_API_TOKEN`, `SENTRY_AUTH_TOKEN` / `SENTRY_ORG`, `VITE_SENTRY_DSN`) | `.dev.vars` (mise imports it, so tasks see them)               |
 
-The runtime secrets, set per environment with `wrangler secret put` and **for local dev in
-`.dev.vars`** (gitignored) at the repo root:
+The runtime secrets, set per environment with `wrangler secret put` and **for local dev in `.dev.vars`** at the repo root:
 
 | Secret                                    | Why                                        |
 | ----------------------------------------- | ------------------------------------------ |
@@ -169,11 +65,7 @@ The runtime secrets, set per environment with `wrangler secret put` and **for lo
 | `SLACK_SIGNING_SECRET`                    | `/api/slack/events` signature verification |
 | `SENTRY_DSN`                              | Worker error reporting (optional locally)  |
 
-`.dev.vars` also holds deploy/build vars (`CLOUDFLARE_API_TOKEN`, `VITE_SENTRY_DSN`,
-`SENTRY_ORG` / `SENTRY_AUTH_TOKEN`). mise imports the whole file so tasks see them too. See
-`.dev.vars.example`.
-
-## Slack app setup
+### Slack app setup
 
 You need a Slack app configured for both **Sign in with Slack** (OAuth login) and the **bot**
 (events):
@@ -187,35 +79,18 @@ You need a Slack app configured for both **Sign in with Slack** (OAuth login) an
   - `usergroups:write`.)\*
 - The bot must be invited to any channel you want to track or backfill.
 
-## Backfill historical data
+## Common Operations
 
-```bash
-mise run backfill            # local D1 (default)
-mise run backfill staging    # staging D1
-mise run backfill prod       # production D1 (confirmation)
-```
-
-Requires `SLACK_BOT_TOKEN`; remote targets also need `CLOUDFLARE_API_TOKEN`.
-
-## Pull remote data into local D1
+### Pull remote data into local D1
 
 ```bash
 mise run db:pull             # from staging (default)
 mise run db:pull prod        # from production (confirmation)
 ```
 
-Wipes local D1, imports the remote dump, then re-applies migrations so unreleased schema
-changes layer on top. Requires `CLOUDFLARE_API_TOKEN`.
-
-## Deploying
+### Deploying
 
 ```bash
 mise run deploy          # staging (typecheck → build → migrate → wrangler deploy)
 mise run deploy prod     # production (confirmation prompt)
 ```
-
-One command per environment: it type-checks and builds first (so a broken build never leaves
-the remote schema ahead of the deployed code), then migrates the target D1 and deploys. The
-deploy also stamps the git short SHA into Sentry (`SENTRY_RELEASE` for the Worker, baked-in
-release for the SPA) so errors map to a real release. See `docs/DEPLOY.md` for first-time
-setup and details.
