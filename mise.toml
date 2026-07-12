@@ -87,22 +87,6 @@ pn exec wrangler d1 migrations apply DB --local
 description = "Regenerate the Better Auth Drizzle schema from auth.ts"
 run = "better-auth generate --config src/server/auth.ts --output src/server/db/auth-schema.ts -y"
 
-[tasks.backfill]
-description = "Backfill historical Slack reactions into D1 [local (default)|staging|prod]. Needs SLACK_BOT_TOKEN."
-run = '''
-node "{{config_root}}/scripts/backfill.ts"
-env="${1:-local}"
-case "$env" in
-  local) pn exec wrangler d1 execute DB --file="{{config_root}}/backfill.sql" --local -y ;;
-  staging) pn exec wrangler d1 execute DB --file="{{config_root}}/backfill.sql" --remote --env staging -y ;;
-  prod)
-    printf "Apply backfill to PRODUCTION D1? (y/N) "; read -r reply
-    case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
-    pn exec wrangler d1 execute DB --file="{{config_root}}/backfill.sql" --remote -y ;;
-  *) echo "Usage: mise run backfill [local|staging|prod]" >&2; exit 1 ;;
-esac
-'''
-
 [tasks."generate:types"]
 description = "Generate the Env type from wrangler config (worker-configuration.d.ts)"
 run = "pn run generate:types"

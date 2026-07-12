@@ -11,8 +11,12 @@
   "js/ts.experimental.useTsgo": true,
   "js/ts.preferences.importModuleSpecifier": "non-relative",
 
+  "files.associations": {
+    "*.css": "tailwindcss",
+    ".dev.vars*": "dotenv"
+  },
+
   // Tailwind v4 IntelliSense in CSS + the cva/cx/cn helpers.
-  "files.associations": { "*.css": "tailwindcss" },
   "tailwindCSS.experimental.classRegex": [
     ["cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"],
     ["cx\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"],

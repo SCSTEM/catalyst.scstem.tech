@@ -29,9 +29,6 @@ mise run db:pull             # pull staging D1 into local (wipes local first); `
 mise run generate:auth       # regenerate src/server/db/auth-schema.ts from auth.ts
 mise run generate:types      # regenerate worker-configuration.d.ts from wrangler.jsonc
 
-# Backfill historical Slack reactions (requires SLACK_BOT_TOKEN)
-mise run backfill            # generate SQL + apply to local D1; `backfill staging` / `backfill prod`
-
 # Deploy (single worker; typecheck → build → migrate → wrangler deploy)
 mise run deploy              # staging (default); `deploy prod` confirms interactively
 ```
@@ -73,7 +70,7 @@ migrations/   # Drizzle migrations (wrangler's default dir)
 
 ### Data model
 
-Reactions use delete-on-remove (not event sourcing). Two pre-aggregated tables (`reaction_totals`, `user_emoji_counts`) are kept in sync by SQLite triggers on `reactions` and rebuilt during backfill. The `users` table is the canonical Slack-person record (identity + roles). Schema: `src/server/db/schema.ts`.
+Reactions use delete-on-remove (not event sourcing). Two pre-aggregated tables (`reaction_totals`, `user_emoji_counts`) are kept in sync by SQLite triggers on `reactions`. The `users` table is the canonical Slack-person record (identity + roles). Schema: `src/server/db/schema.ts`.
 
 ### API routes
 

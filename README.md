@@ -195,9 +195,7 @@ mise run backfill staging    # staging D1
 mise run backfill prod       # production D1 (confirmation)
 ```
 
-Requires `SLACK_BOT_TOKEN`; remote targets also need `CLOUDFLARE_API_TOKEN`. For on-demand
-single-channel backfills from inside Slack, use the `/backfill` slash command — it triggers
-a Cloudflare Workflow with automatic retries.
+Requires `SLACK_BOT_TOKEN`; remote targets also need `CLOUDFLARE_API_TOKEN`.
 
 ## Pull remote data into local D1
 

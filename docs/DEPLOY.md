@@ -55,10 +55,8 @@ mise run backfill staging   # Staging
 mise run backfill prod      # Production (asks for confirmation)
 ```
 
-Requires `SLACK_BOT_TOKEN`. For on-demand single-channel backfills, use the
-`/backfill` slash command in Slack — it triggers the `BACKFILL_WORKFLOW`
-(Cloudflare Workflow) which pages through channel history with automatic retries.
-The workflow deploys automatically with the Worker (declared in `wrangler.jsonc`).
+Requires `SLACK_BOT_TOKEN`. The task pages through channel history with
+automatic retries and applies the resulting SQL to the target D1.
 
 ### Safety guardrails
 
@@ -192,8 +190,7 @@ User login is BetterAuth Slack OAuth; the bot still receives events. In your
 2. **Event Subscriptions** → Enable → Request URL
    `https://catalyst.scstem.tech/api/slack/events` (+ staging). Subscribe to bot
    events: `reaction_added`, `reaction_removed`, `emoji_changed`, `message`.
-3. **Slash Commands** → create `/catalyst` and `/backfill`, both pointing at
-   `…/api/slack/events`.
+3. **Slash Commands** → create `/catalyst`, pointing at `…/api/slack/events`.
 4. **OAuth & Permissions** → bot token scopes, including `conversations.members`
    and `users.info` (used by the daily 06:00 UTC maintenance cron), plus
    `reactions:read`, `emoji:read`, `channels:history`, `groups:history`,
@@ -239,7 +236,6 @@ The five roles (highest → lowest): `lead_mentor`, `mentor`, `lead_student`,
 | SPA + API + Slack handler | Cloudflare Worker (`catalyst-api`) | `catalyst.scstem.tech` (prod) / `staging.catalyst.scstem.tech` (staging) |
 | Database (production)     | Cloudflare D1                      | `catalyst-db`                                                            |
 | Database (staging)        | Cloudflare D1                      | `catalyst-db-staging`                                                    |
-| Backfill workflow         | Cloudflare Workflows               | `catalyst-backfill-workflow` (`-staging`)                                |
 | Scheduled maintenance     | Cloudflare Cron trigger            | daily 06:00 UTC (`0 6 * * *`) — user reconcile, emoji-art refresh, aggregate check, role sync (until Plan 03) |
 
 ---

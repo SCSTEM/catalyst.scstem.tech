@@ -7,7 +7,6 @@ import { reconcileUsers, verifyAndRepairAggregates } from "./lib/reconcile";
 import { createSlackApp } from "./slack/app";
 import { syncRoles } from "./slack/roleSync";
 
-export { BackfillChannelWorkflow } from "./workflows/backfill-channel";
 export type { ApiType } from "./app";
 
 // Module-global caching is safe here (unlike auth, which must be per-request):

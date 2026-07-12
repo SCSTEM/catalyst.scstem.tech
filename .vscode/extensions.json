@@ -4,6 +4,7 @@
     "bradlc.vscode-tailwindcss",
     "cloudflare.cloudflare-workers-bindings-extension",
     "yoavbls.pretty-ts-errors",
-    "TypeScriptTeam.native-preview"
+    "TypeScriptTeam.native-preview",
+    "mikestead.dotenv"
   ]
 }
