@@ -1,6 +1,7 @@
 [tools]
 node = "26.1.0"
 pnpm = "11.12.0"
+"npm:@better-auth/cli" = "1.4.21"
 
 [settings]
 npm.package_manager = "pnpm"
@@ -80,7 +81,7 @@ pn exec wrangler d1 migrations apply DB --local
 
 [tasks."generate:auth"]
 description = "Regenerate the Better Auth Drizzle schema from auth.ts"
-run = "pn exec better-auth generate --config src/server/auth.ts --output src/server/db/auth-schema.ts -y"
+run = "better-auth generate --config src/server/auth.ts --output src/server/db/auth-schema.ts -y"
 
 [tasks."generate:types"]
 description = "Generate the Env type from wrangler config (worker-configuration.d.ts)"
