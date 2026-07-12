@@ -1,10 +1,9 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "catalyst-api",
   "main": "./src/server/index.ts",
   "compatibility_date": "2026-02-12",
   "compatibility_flags": ["nodejs_compat"],
-  "preview_urls": false,
   "workers_dev": false,
   "upload_source_maps": true,
   "placement": {
@@ -24,13 +23,6 @@
       "custom_domain": true,
     },
   ],
-  "observability": {
-    "enabled": true,
-    "logs": {
-      "invocation_logs": true,
-      "head_sampling_rate": 1,
-    },
-  },
   "triggers": {
     // Daily at 06:00 UTC: reconcile reactor identities, refresh emoji art,
     // verify aggregate integrity, and (until Plan 03) refresh Slack roles.
@@ -38,7 +30,6 @@
   },
   "vars": {
     "PRODUCTION": true,
-    "SENTRY_ENVIRONMENT": "production",
     "SLACK_TEAM_ID": "T01NLBYN9SS",
   },
   "workflows": [
@@ -63,9 +54,14 @@
           "custom_domain": true,
         },
       ],
+      // Override the inherited daily cron: staging shares production's Slack
+      // workspace, so running maintenance here would double Slack-API load and
+      // writes. An empty list removes all triggers for this env.
+      "triggers": {
+        "crons": [],
+      },
       "vars": {
         "PRODUCTION": false,
-        "SENTRY_ENVIRONMENT": "staging",
         "SLACK_TEAM_ID": "T01NLBYN9SS",
       },
       "d1_databases": [

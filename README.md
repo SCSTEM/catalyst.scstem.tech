@@ -23,10 +23,7 @@ not replace them.
 | **Roster** (parent↔student links, contact info)                              | 🗺️ Mid-term                            |
 | Multi-program / SC2-wide structure                                           | 🔭 Long-term, only if cheap            |
 
-Detailed, build-ready plans live in [`docs/plans/`](./docs/plans): **00** TypeScript 7 migration ·
-**01** design-system unification · **02** leaderboard cleanup · **03** account & access management ·
-**04** Slack user groups · **05** build/deploy pipeline. The visual system lives in
-[`DESIGN.md`](./DESIGN.md).
+The visual system lives in [`DESIGN.md`](./DESIGN.md).
 
 ---
 
@@ -61,7 +58,7 @@ operations tool (see "two moods" in [`DESIGN.md`](./DESIGN.md)).
 - **Roles:** five tiers — `lead_mentor` (admin), `mentor`, `lead_student`, `student`, `parent`.
   Effective role is `role_override ?? slack_role ?? "student"`.
   - _Current:_ `slack_role` is derived from Slack channel membership and refreshed on login +
-    hourly cron; `lead_mentor` is override-only.
+    the daily 06:00 UTC cron; `lead_mentor` is override-only.
   - _Direction:_ roles move to **manual assignment in Catalyst** and Slack-derivation is
     dropped — see [`docs/plans/03`](./docs/plans).
 - **Reactions:** Slack `reaction_added` / `reaction_removed` events are written to D1 (with

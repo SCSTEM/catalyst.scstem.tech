@@ -4,7 +4,7 @@ import { app } from "./app";
 import { createDb } from "./db/client";
 import { refreshEmojiImages } from "./lib/db";
 import { reconcileUsers, verifyAndRepairAggregates } from "./lib/reconcile";
-import { createSlackApp } from "./slack";
+import { createSlackApp } from "./slack/app";
 import { syncRoles } from "./slack/roleSync";
 
 export { BackfillChannelWorkflow } from "./workflows/backfill-channel";

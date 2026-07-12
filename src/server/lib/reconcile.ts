@@ -2,8 +2,8 @@ import { count, eq, isNull, lt, or, sql } from "drizzle-orm";
 
 import type { DB } from "../db/client";
 import { reactions, reactionTotals, userEmojiCounts, users } from "../db/schema";
+import { fetchSlackUser } from "../slack/api";
 import { upsertUserProfile } from "./db";
-import { fetchSlackUser } from "./slack-api";
 
 // Cap `users.info` calls per run so a large drift can't exhaust Slack rate
 // limits in a single pass — the remainder is picked up on later daily runs.

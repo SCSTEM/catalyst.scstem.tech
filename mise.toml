@@ -132,5 +132,5 @@ export VITE_SENTRY_ENVIRONMENT="$sentry_env"
 mise run build
 pn exec wrangler deploy --dry-run $wrangler_env
 pn exec wrangler d1 migrations apply DB --remote $wrangler_env
-pn exec wrangler deploy $wrangler_env --var "SENTRY_RELEASE:$VITE_SENTRY_RELEASE"
+pn exec wrangler deploy $wrangler_env --var "SENTRY_RELEASE:$VITE_SENTRY_RELEASE" --var "SENTRY_ENVIRONMENT:$sentry_env"
 '''

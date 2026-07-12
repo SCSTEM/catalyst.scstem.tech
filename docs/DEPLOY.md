@@ -18,9 +18,10 @@ mise run deploy prod     # Production (asks for y/N confirmation)
 
 One parameterized task. It runs, in order:
 
-1. **Type-check + build** — `tsc --noEmit`, then `vite build` (SPA bundle in
-   `dist/client` + the Worker). Building first means a broken build never leaves
-   the remote schema ahead of the deployed code.
+1. **Verify + build** — `mise run verify` (`tsc --noEmit` + oxlint + oxfmt
+   `--check`), then `vite build` (SPA bundle in `dist/client` + the Worker).
+   Building first means a broken build never leaves the remote schema ahead of
+   the deployed code.
 2. **Migrate** — applies D1 migrations to the target remote database.
 3. **Deploy** — `wrangler deploy` (`--env staging` for staging; default env for prod).
 
@@ -194,7 +195,7 @@ User login is BetterAuth Slack OAuth; the bot still receives events. In your
 3. **Slash Commands** → create `/catalyst` and `/backfill`, both pointing at
    `…/api/slack/events`.
 4. **OAuth & Permissions** → bot token scopes, including `conversations.members`
-   and `users.info` (used by the hourly role sync), plus
+   and `users.info` (used by the daily 06:00 UTC maintenance cron), plus
    `reactions:read`, `emoji:read`, `channels:history`, `groups:history`,
    `chat:write`, `commands`. Install to the workspace and copy the **Bot User
    OAuth Token** into `SLACK_BOT_TOKEN`.
@@ -223,8 +224,8 @@ Roles are derived from Slack channel membership, but `lead_mentor` (admin) is
 
 3. Reload the app — you now have access to **`/admin`**. There, set the
    role-deriving Slack channel IDs (mentors / parents / lead-students) in the
-   `settings` table. Roles refresh on each user's login and hourly via the cron
-   trigger.
+   `settings` table. Roles refresh on each user's login and daily via the 06:00 UTC
+   cron trigger.
 
 The five roles (highest → lowest): `lead_mentor`, `mentor`, `lead_student`,
 `student`, `parent`. Effective role = `role_override ?? slack_role ?? "student"`.
@@ -239,7 +240,7 @@ The five roles (highest → lowest): `lead_mentor`, `mentor`, `lead_student`,
 | Database (production)     | Cloudflare D1                      | `catalyst-db`                                                            |
 | Database (staging)        | Cloudflare D1                      | `catalyst-db-staging`                                                    |
 | Backfill workflow         | Cloudflare Workflows               | `catalyst-backfill-workflow` (`-staging`)                                |
-| Role sync                 | Cloudflare Cron trigger            | hourly (`0 * * * *`)                                                     |
+| Scheduled maintenance     | Cloudflare Cron trigger            | daily 06:00 UTC (`0 6 * * *`) — user reconcile, emoji-art refresh, aggregate check, role sync (until Plan 03) |
 
 ---
 

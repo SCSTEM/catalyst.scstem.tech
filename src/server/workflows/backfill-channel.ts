@@ -5,7 +5,7 @@ import { and, eq, isNull, or } from "drizzle-orm";
 import { createDb } from "../db/client";
 import { reactions, users } from "../db/schema";
 import { ensureProfiles } from "../lib/reconcile";
-import { slackApi } from "../lib/slack-api";
+import { slackApi } from "../slack/api";
 
 const MAX_PAGES = 500;
 

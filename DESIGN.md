@@ -82,6 +82,7 @@ shared temperature makes the two themes read as one system and ties to SC2's sla
 | `--trace`        | Faint circuit lines                        | `rgba(27,36,48,.06)`                                                 | `rgba(250,204,21,.14)`                                     |
 | `--trace-strong` | Lit circuit lines                          | `rgba(37,99,235,.35)`                                                | `rgba(250,204,21,.5)`                                      |
 | `--node`         | Junction dots, nav/live indicators         | `#2563EB`                                                            | `#FACC15`                                                  |
+| `--pulse-glow`   | Signal-pulse radial glow (CircuitField)    | `rgba(37,99,235,.4)`                                                 | `rgba(250,204,21,.4)`                                      |
 | `--loud-edge`    | Loud-mood border color (never stark white) | `#141A22`                                                            | `#5B6470`                                                  |
 | `--shadow-hard`  | Loud neobrutalist offset (opaque)          | `#141A22`                                                            | `#080A0D`                                                  |
 | `--shadow-soft`  | Calm ambient elevation                     | `0 1px 2px rgba(20,30,45,.07), 0 12px 26px -16px rgba(20,30,45,.22)` | `0 1px 0 rgba(0,0,0,.4), 0 14px 30px -18px rgba(0,0,0,.8)` |

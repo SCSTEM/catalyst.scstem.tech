@@ -36,6 +36,7 @@
   --trace: rgba(250, 204, 21, 0.14);
   --trace-strong: rgba(250, 204, 21, 0.5);
   --node: #facc15;
+  --pulse-glow: rgba(250, 204, 21, 0.4);
   --loud-edge: #5b6470;
   --shadow-hard: #080a0d;
   --shadow-soft: 0 1px 0 rgba(0, 0, 0, 0.4), 0 14px 30px -18px rgba(0, 0, 0, 0.8);
@@ -92,6 +93,7 @@ html[data-theme="light"] {
   --trace: rgba(27, 36, 48, 0.06);
   --trace-strong: rgba(37, 99, 235, 0.35);
   --node: #2563eb;
+  --pulse-glow: rgba(37, 99, 235, 0.4);
   --loud-edge: #141a22;
   --shadow-hard: #141a22;
   --shadow-soft: 0 1px 2px rgba(20, 30, 45, 0.07), 0 12px 26px -16px rgba(20, 30, 45, 0.22);

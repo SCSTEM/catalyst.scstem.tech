@@ -145,6 +145,7 @@ export function CircuitField({
       const traceColor = getCssVar(canvas, "--trace");
       const traceStrong = getCssVar(canvas, "--trace-strong");
       const nodeColor = getCssVar(canvas, "--node");
+      const pulseGlow = getCssVar(canvas, "--pulse-glow");
 
       ctx.strokeStyle = traceColor;
       ctx.lineWidth = 1;
@@ -181,7 +182,7 @@ export function CircuitField({
           ctx.fill();
 
           const grad = ctx.createRadialGradient(px, py, 0, px, py, 14);
-          grad.addColorStop(0, "rgba(250,204,21,0.4)");
+          grad.addColorStop(0, pulseGlow);
           grad.addColorStop(1, "transparent");
           ctx.beginPath();
           ctx.arc(px, py, 14, 0, Math.PI * 2);

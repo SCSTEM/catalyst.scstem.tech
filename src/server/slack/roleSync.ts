@@ -4,7 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import type { DB } from "../db/client";
 import { account, users } from "../db/schema";
 import { getSettings } from "../lib/settings";
-import { slackApi } from "../lib/slack-api";
+import { slackApi } from "./api";
 
 async function channelMembers(
   token: string,

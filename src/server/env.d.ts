@@ -14,8 +14,9 @@ interface CatalystSecrets {
   SLACK_SIGNING_SECRET: string;
   // Sentry
   SENTRY_DSN: string;
-  // Passed as a var by `mise run deploy` (--var), absent in local dev.
+  // Both passed as a var by `mise run deploy` (--var), absent in local dev.
   SENTRY_RELEASE?: string;
+  SENTRY_ENVIRONMENT?: "staging" | "production";
 }
 
 interface Env extends CatalystSecrets {}

@@ -2,8 +2,8 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { createDb, type DB } from "../db/client";
 import { emojiImages, reactions, users } from "../db/schema";
+import { fetchSlackUser, slackApi, type SlackUserProfile } from "../slack/api";
 import { isRateLimited } from "./buzzkill";
-import { fetchSlackUser, slackApi, type SlackUserProfile } from "./slack-api";
 
 type ReactionEvent = {
   userId: string;

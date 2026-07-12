@@ -2,8 +2,8 @@ import { effectiveRole } from "@shared/schemas";
 import { eq } from "drizzle-orm";
 import { SlackApp } from "slack-cloudflare-workers";
 
-import { createDb } from "./db/client";
-import { users } from "./db/schema";
+import { createDb } from "../db/client";
+import { users } from "../db/schema";
 import {
   addEmoji,
   addReaction,
@@ -12,8 +12,8 @@ import {
   removeMessageReactions,
   removeReaction,
   renameEmoji,
-} from "./lib/db";
-import { slackApi } from "./lib/slack-api";
+} from "../lib/db";
+import { slackApi } from "./api";
 
 /** True only if the given Slack user resolves to a lead_mentor. */
 async function isLeadMentor(env: Env, slackUserId: string): Promise<boolean> {
