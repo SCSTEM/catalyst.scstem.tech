@@ -1,3 +1,4 @@
+import { normalizeReactionName } from "@shared/reactions";
 import { nameToEmoji } from "gemoji";
 
 /** Slack names that differ from the gemoji standard */
@@ -10,5 +11,6 @@ export const SLACK_EMOJI_REMAP: Record<string, string> = {
 
 /** Resolve a Slack emoji name to its unicode character, or undefined if custom/unknown. */
 export function resolveEmojiUnicode(name: string): string | undefined {
-  return nameToEmoji[SLACK_EMOJI_REMAP[name] ?? name];
+  const base = normalizeReactionName(name);
+  return nameToEmoji[SLACK_EMOJI_REMAP[base] ?? base];
 }

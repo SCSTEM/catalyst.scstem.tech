@@ -1,3 +1,4 @@
+import { normalizeReactionName } from "@shared/reactions";
 import { effectiveRole } from "@shared/schemas";
 import { eq } from "drizzle-orm";
 import { SlackApp } from "slack-cloudflare-workers";
@@ -174,7 +175,7 @@ export function createSlackApp(env: Env) {
     try {
       await addReaction(env.DB, {
         userId: payload.user,
-        emoji: payload.reaction,
+        emoji: normalizeReactionName(payload.reaction),
         channelId: payload.item.channel,
         messageTs: payload.item.ts,
       });
@@ -226,7 +227,7 @@ export function createSlackApp(env: Env) {
     try {
       await removeReaction(env.DB, {
         userId: payload.user,
-        emoji: payload.reaction,
+        emoji: normalizeReactionName(payload.reaction),
         channelId: payload.item.channel,
         messageTs: payload.item.ts,
       });
