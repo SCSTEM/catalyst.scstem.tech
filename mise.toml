@@ -1,7 +1,6 @@
 [tools]
-node = "lts"
-pnpm = "11.9.0"
-"npm:@better-auth/cli" = "1.4.21"
+node = "26.1.0"
+pnpm = "11.12.0"
 
 [settings]
 npm.package_manager = "pnpm"
@@ -44,10 +43,6 @@ run = "pn run fmt:check"
 description = "Run all quality checks"
 depends = ["typecheck", "lint", "fmt:check"]
 
-[tasks."generate:db"]
-description = "Generate Drizzle SQL migrations from the schema"
-run = "pn run generate:db"
-
 [tasks."db:migrate:local"]
 description = "Apply D1 migrations to the local dev database"
 run = "pn exec wrangler d1 migrations apply DB --local"
@@ -85,11 +80,15 @@ pn exec wrangler d1 migrations apply DB --local
 
 [tasks."generate:auth"]
 description = "Regenerate the Better Auth Drizzle schema from auth.ts"
-run = "better-auth generate --config src/server/auth.ts --output src/server/db/auth-schema.ts -y"
+run = "pn exec better-auth generate --config src/server/auth.ts --output src/server/db/auth-schema.ts -y"
 
 [tasks."generate:types"]
 description = "Generate the Env type from wrangler config (worker-configuration.d.ts)"
 run = "pn run generate:types"
+
+[tasks."generate:db"]
+description = "Generate Drizzle SQL migrations from the schema"
+run = "pn run generate:db"
 
 [tasks.deploy]
 description = "Build + migrate + deploy [staging (default)|prod]. Prod asks for confirmation."
