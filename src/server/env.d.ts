@@ -17,6 +17,10 @@ interface CatalystSecrets {
   // Both passed as a var by `mise run deploy` (--var), absent in local dev.
   SENTRY_RELEASE?: string;
   SENTRY_ENVIRONMENT?: "staging" | "production";
+  // Dev-only test-user login. Lives ONLY in local `.dev.vars` (never in
+  // wrangler.jsonc or a deployed secret); the `/api/dev/login` route 404s unless
+  // this is exactly "true", so the auth bypass can't exist in staging/prod.
+  DEV_AUTH?: string;
 }
 
 interface Env extends CatalystSecrets {}

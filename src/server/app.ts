@@ -5,6 +5,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { type AppEnv, requireSession, withContext } from "./middleware/auth";
 import { adminRoute } from "./routes/admin";
 import { analyticsRoute } from "./routes/analytics";
+import { devRoute } from "./routes/dev";
 import { emojisRoute } from "./routes/emojis";
 import { meRoute } from "./routes/me";
 import { metadataRoute } from "./routes/metadata";
@@ -30,6 +31,9 @@ export const app = new Hono<AppEnv>()
     c.res.headers.set("Vary", existingVary ? `${existingVary}, Cookie` : "Cookie");
   })
   .get("/api/health", (c) => c.json({ ok: true }))
+  // Dev-only test-user login (self-gates on DEV_AUTH; 404s in staging/prod).
+  // Mounted before requireSession so it's reachable unauthenticated.
+  .route("/api/dev", devRoute)
   // Everything below requires a logged-in user (admin routes add a role check).
   .use("/api/*", requireSession)
   .route("/api/me", meRoute)

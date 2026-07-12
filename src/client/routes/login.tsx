@@ -3,8 +3,14 @@ import { Button } from "@client/components/ui/primitives/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@client/components/ui/primitives/card";
 import { authClient, signInWithSlack } from "@client/lib/auth-client";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useRef } from "react";
+import { lazy, Suspense, useRef } from "react";
 import { z } from "zod";
+
+// Dev-only sign-in shortcuts. `import.meta.env.PROD` short-circuits to a no-op so
+// the panel (and its code) is tree-shaken out of production builds.
+const DevLoginPanel = import.meta.env.PROD
+  ? (_props: { redirectTo?: string }) => null
+  : lazy(() => import("@client/components/DevLoginPanel"));
 
 const loginSearchSchema = z.object({
   redirect: z.string().optional(),
@@ -55,6 +61,9 @@ function LoginScreen() {
             <Button className="w-full" onClick={() => signInWithSlack(redirectTo ?? "/")}>
               Continue with Slack
             </Button>
+            <Suspense fallback={null}>
+              <DevLoginPanel redirectTo={redirectTo} />
+            </Suspense>
           </CardContent>
         </Card>
       </div>

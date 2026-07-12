@@ -1,22 +1,42 @@
 [tools]
 node = "26.1.0"
 pnpm = "11.12.0"
+
 "npm:@better-auth/cli" = "1.4.21"
+"npm:@puppeteer/browsers" = "3.0.4"
+"npm:chrome-devtools-mcp" = "1.3.0"
 
 [settings]
+minimum_release_age = "7d"
+
 npm.package_manager = "pnpm"
 
 [env]
 _.file = { path = ".dev.vars", redact = true }
+
 WRANGLER_SEND_METRICS = "false"
 
 [tasks.install]
 description = "Install dependencies"
 run = "pn install"
 
+[tasks."install:chrome"]
+description = "Install Chrome for Testing"
+depends = ["clean:chrome"]
+run = """
+bin=$(browsers install chrome@stable --path="$MISE_PROJECT_ROOT/.browser" | tail -n1 | awk '{print $2}')
+ln -sfn "$bin" "$MISE_PROJECT_ROOT/.browser/chrome/chrome"
+mkdir -p "$MISE_PROJECT_ROOT/.browser/chrome/user-data"
+echo "Chrome linked: .browser/chrome/chrome -> $bin"
+"""
+
+[tasks."clean:chrome"]
+description = "Remove the installed Chrome for Testing"
+run = "rm -rf .browser/chrome"
+
 [tasks.dev]
-description = "Apply local D1 migrations, then run the Vite dev server"
-depends = "db:migrate:local"
+description = "Apply local D1 migrations, seed dev users, then run the Vite dev server"
+depends = ["db:migrate:local", "db:seed"]
 run = "pn run dev"
 
 [tasks.build]
@@ -48,6 +68,10 @@ depends = ["typecheck", "lint", "fmt:check"]
 description = "Apply D1 migrations to the local dev database"
 run = "pn exec wrangler d1 migrations apply DB --local"
 
+[tasks."db:seed"]
+description = "Seed local D1 with dev test users (one per role)"
+run = "pn exec wrangler d1 execute DB --local --file=scripts/seed-dev-users.sql -y"
+
 [tasks."db:migrate:staging"]
 description = "Apply D1 migrations to the staging database"
 run = "pn exec wrangler d1 migrations apply DB --remote --env staging"
@@ -77,6 +101,7 @@ esac
 rm -rf "{{config_root}}/.wrangler/state/v3/d1"
 pn exec wrangler d1 execute DB --local --file="$dump" -y
 pn exec wrangler d1 migrations apply DB --local
+pn exec wrangler d1 execute DB --local --file=scripts/seed-dev-users.sql -y
 '''
 
 [tasks."generate:auth"]

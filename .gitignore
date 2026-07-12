@@ -38,3 +38,4 @@ backfill.sql
 .backfill-checkpoint
 *.gen.ts
 **/*.tanstack/
+.browser
