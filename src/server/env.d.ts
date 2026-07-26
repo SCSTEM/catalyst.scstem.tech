@@ -1,30 +1,28 @@
-// Secrets configured via `wrangler secret put` (and .dev.vars locally) — not in
-// wrangler.jsonc, so `wrangler types` doesn't know about them. Merge them into BOTH
-// the global `Env` (used as Hono Bindings / handler env) and `Cloudflare.Env` (the
-// `cloudflare:workers` env, which @sentry/cloudflare's withSentry defaults to).
-interface CatalystSecrets {
-  // Better Auth
-  BETTER_AUTH_SECRET: string;
-  BETTER_AUTH_URL: string;
-  // Slack "Sign in with Slack" OAuth app (Better Auth login)
-  SLACK_CLIENT_ID: string;
-  SLACK_CLIENT_SECRET: string;
-  // Slack bot token + signing secret (events + channel/role reads)
-  SLACK_BOT_TOKEN: string;
-  SLACK_SIGNING_SECRET: string;
-  // Sentry
-  SENTRY_DSN: string;
-  // Both passed as a var by `mise run deploy` (--var), absent in local dev.
-  SENTRY_RELEASE?: string;
-  SENTRY_ENVIRONMENT?: "staging" | "production";
-  // Dev-only test-user login. Lives ONLY in local `.dev.vars` (never in
-  // wrangler.jsonc or a deployed secret); the `/api/dev/login` route 404s unless
-  // this is exactly "true", so the auth bypass can't exist in staging/prod.
-  DEV_AUTH?: string;
-}
+/// <reference types="@cloudflare/workers-types" />
 
-interface Env extends CatalystSecrets {}
+import type * as AlchemyCloudflare from "alchemy/Cloudflare";
 
-declare namespace Cloudflare {
-  interface Env extends CatalystSecrets {}
+import type { CatalystSite } from "../../alchemy.run.ts";
+
+/**
+ * The Worker's bindings, inferred from the Alchemy stack.
+ *
+ * This replaced the hand-written binding list plus the `wrangler types`-generated
+ * `worker-configuration.d.ts`. The single declaration in `alchemy.run.ts` is now
+ * both what gets deployed and what the handlers are typed against, so a binding
+ * cannot be added, renamed, or dropped without the server code following it.
+ */
+type CatalystEnv = AlchemyCloudflare.Workers.InferEnv<CatalystSite>;
+
+declare global {
+  /** Hono `Bindings` / the `env` argument passed to the exported handlers. */
+  interface Env extends CatalystEnv {}
+
+  namespace Cloudflare {
+    /**
+     * The `cloudflare:workers` env, which `@sentry/cloudflare`'s `withSentry`
+     * defaults to. Kept in sync with the global `Env` above.
+     */
+    interface Env extends CatalystEnv {}
+  }
 }

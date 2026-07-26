@@ -35,20 +35,26 @@ description = "Remove the installed Chrome for Testing"
 run = "rm -rf .browser/chrome"
 
 [tasks.dev]
-description = "Apply local D1 migrations, seed dev users, then run the Vite dev server"
-depends = ["db:migrate:local", "db:seed"]
-run = "pn run dev"
+description = "Run the dev stage (Vite + Worker on :5173) against the dev D1 database"
+# `alchemy dev` resolves alchemy.run.ts, applies any pending migrations to the
+# `dev` stage's database, seeds the test users, and runs Vite with a Cloudflare
+# plugin whose bindings come from the stack. Unlike the old wrangler setup this
+# is NOT offline: Alchemy has no local-SQLite mode, so the DB binding points at
+# the real `catalyst-db-dev` database. Requires `alchemy login` once.
+run = "pn exec alchemy dev --stage dev --env-file .dev.vars"
 
 [tasks.build]
-description = "Type-check, then build the worker + client bundle"
+description = "Type-check, then build the SPA bundle"
+# The deployed Worker bundle is built by Alchemy during `deploy`; a bare Vite
+# build only produces the client assets, as a quick bundling sanity check.
 depends = "verify"
 run = "pn run build"
 
 [tasks.typecheck]
 description = "Type-check + lint via oxlint --type-check (tsgolint; covers app + scripts)"
-# generate:types first so a fresh clone has worker-configuration.d.ts
-# (wrangler types is fast and works offline).
-depends = ["generate:types"]
+# No codegen step: the Worker's `Env` type is inferred from alchemy.run.ts (see
+# src/server/env.d.ts), so there is no `wrangler types` output to generate first.
+# `src/client/routeTree.gen.ts` is still produced by `mise run dev` / `build`.
 run = "pn run typecheck"
 
 [tasks.lint]
@@ -68,82 +74,107 @@ description = "Run all quality checks"
 # typecheck subsumes lint (same oxlint run plus TS diagnostics).
 depends = ["typecheck", "fmt:check"]
 
-[tasks."db:migrate:local"]
-description = "Apply D1 migrations to the local dev database"
-run = "pn exec wrangler d1 migrations apply DB --local"
+# Migrations are applied by Alchemy as part of `dev` and `deploy` — it tracks
+# them in the same wrangler-compatible `d1_migrations` table, so there are no
+# separate db:migrate:* tasks. Generate a migration with `generate:db`, then
+# deploy. The tasks below are the data operations Alchemy doesn't cover; they
+# call wrangler directly by database name (there is no wrangler.jsonc to read a
+# binding from).
 
 [tasks."db:seed"]
-description = "Seed local D1 with dev test users (one per role)"
-run = "pn exec wrangler d1 execute DB --local --file=scripts/seed-dev-users.sql -y"
-
-[tasks."db:migrate:staging"]
-description = "Apply D1 migrations to the staging database"
-run = "pn exec wrangler d1 migrations apply DB --remote --env staging"
-
-[tasks."db:migrate:prod"]
-description = "Apply D1 migrations to the production database"
-run = '''
-printf "Apply migrations to PRODUCTION D1? (y/N) "; read -r reply
-case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
-pn exec wrangler d1 migrations apply DB --remote
-'''
+description = "Re-seed the dev D1 database with the test users (one per role)"
+# `alchemy dev` already imports this file whenever its contents change; this
+# task is the manual escape hatch after wiping rows by hand.
+run = "pn exec wrangler d1 execute catalyst-db-dev --remote --file=scripts/seed-dev-users.sql -y"
 
 [tasks."db:pull"]
-description = "Pull remote D1 data into local D1 (wipes local first) [staging (default)|prod]"
+description = "Copy remote D1 data into the dev database [staging (default)|prod]"
+# Data only, on top of the dev database's existing (migrated) schema. The
+# aggregate tables are dropped from the dump because the triggers on `reactions`
+# rebuild them on insert — importing them too would double-count. Run
+# `db:reset` first if you want a clean slate rather than a merge.
 run = '''
 env="${1:-staging}"
 dump="$(mktemp -t catalyst-d1-dump.XXXXXX.sql)"
 trap 'rm -f "$dump"' EXIT
 case "$env" in
-  staging) pn exec wrangler d1 export DB --remote --env staging --output="$dump" -y ;;
+  staging) source="catalyst-db-staging" ;;
   prod)
     printf "Pull from PRODUCTION D1? (y/N) "; read -r reply
     case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
-    pn exec wrangler d1 export DB --remote --output="$dump" -y ;;
+    source="catalyst-db" ;;
   *) echo "Usage: mise run db:pull [staging|prod]" >&2; exit 1 ;;
 esac
-rm -rf "{{config_root}}/.wrangler/state/v3/d1"
-pn exec wrangler d1 execute DB --local --file="$dump" -y
-pn exec wrangler d1 migrations apply DB --local
-pn exec wrangler d1 execute DB --local --file=scripts/seed-dev-users.sql -y
+pn exec wrangler d1 export "$source" --remote --no-schema --output="$dump" -y
+grep -Ev 'INSERT INTO "?(reaction_totals|user_emoji_counts)"?' "$dump" \
+  > "$dump.filtered"
+pn exec wrangler d1 execute catalyst-db-dev --remote --file="$dump.filtered" -y
+rm -f "$dump.filtered"
+'''
+
+[tasks."db:reset"]
+description = "Delete and recreate the dev D1 database, then re-migrate and re-seed it"
+# The dev database is a real (remote) D1 — Alchemy has no local-SQLite mode — so
+# a clean slate means recreating it rather than deleting a local state dir. The
+# deploy that follows re-applies every migration and re-imports the seed file.
+run = '''
+printf "Delete and recreate catalyst-db-dev? (y/N) "; read -r reply
+case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
+pn exec wrangler d1 delete catalyst-db-dev -y
+pn exec alchemy deploy --stage dev --env-file .dev.vars --yes
 '''
 
 [tasks."generate:auth"]
 description = "Regenerate the Better Auth Drizzle schema from auth.ts"
 run = "better-auth generate --config src/server/auth.ts --output src/server/db/auth-schema.ts -y"
 
-[tasks."generate:types"]
-description = "Generate the Env type from wrangler config (worker-configuration.d.ts)"
-run = "pn run generate:types"
 
 [tasks."generate:db"]
 description = "Generate Drizzle SQL migrations from the schema"
 run = "pn run generate:db"
 
-[tasks.deploy]
-description = "Build + migrate + deploy [staging (default)|prod]. Prod asks for confirmation."
-# Build, then dry-run the deploy, before migrating — so neither a failed
-# typecheck/build nor a bundle wrangler would reject can leave the remote DB
-# schema ahead of the deployed code.
+[tasks.plan]
+description = "Show what a deploy would change, without changing anything [staging (default)|prod]"
 run = '''
-target="${1:-staging}"
-case "$target" in
-  staging)
-    wrangler_env="--env staging"
-    sentry_env="staging"
-    ;;
+stage="${1:-staging}"
+case "$stage" in staging | prod) ;; *) echo "Usage: mise run plan [staging|prod]" >&2; exit 1 ;; esac
+pn exec alchemy plan --stage "$stage" --env-file .dev.vars
+'''
+
+[tasks.deploy]
+description = "Verify + deploy [staging (default)|prod]. Prod asks for confirmation."
+# `alchemy deploy` builds the SPA and the Worker, applies any pending D1
+# migrations, and uploads the Worker with its bindings, secrets, custom domain
+# and cron trigger — the wrangler deploy/migrate/secret-put sequence collapsed
+# into one idempotent apply. `verify` runs first so a type error never reaches
+# a deploy. Schema changes are additive, so the brief window where the migrated
+# schema is ahead of the still-running old Worker is safe.
+run = '''
+stage="${1:-staging}"
+case "$stage" in
+  staging) sentry_env="staging" ;;
   prod)
     printf "Deploy to PRODUCTION? (y/N) "; read -r reply
     case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
-    wrangler_env=""
     sentry_env="production"
     ;;
   *) echo "Usage: mise run deploy [staging|prod]" >&2; exit 1 ;;
 esac
-export VITE_SENTRY_RELEASE="$(git rev-parse --short HEAD)"
+# SENTRY_RELEASE is read by alchemy.run.ts and bound to the Worker; the VITE_*
+# pair is baked into the SPA bundle and drives source-map upload during the
+# Vite build that Alchemy runs.
+release="$(git rev-parse --short HEAD)"
+export SENTRY_RELEASE="$release"
+export VITE_SENTRY_RELEASE="$release"
 export VITE_SENTRY_ENVIRONMENT="$sentry_env"
-mise run build
-pn exec wrangler deploy --dry-run $wrangler_env
-pn exec wrangler d1 migrations apply DB --remote $wrangler_env
-pn exec wrangler deploy $wrangler_env --var "SENTRY_RELEASE:$VITE_SENTRY_RELEASE" --var "SENTRY_ENVIRONMENT:$sentry_env"
+mise run verify
+pn exec alchemy deploy --stage "$stage" --env-file .dev.vars
+'''
+
+[tasks.tail]
+description = "Stream live Worker logs [staging (default)|prod]"
+run = '''
+stage="${1:-staging}"
+case "$stage" in staging | prod) ;; *) echo "Usage: mise run tail [staging|prod]" >&2; exit 1 ;; esac
+pn exec alchemy tail --stage "$stage" --env-file .dev.vars
 '''

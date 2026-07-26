@@ -1,6 +1,5 @@
 import path from "node:path";
 
-import { cloudflare } from "@cloudflare/vite-plugin";
 import babel from "@rolldown/plugin-babel";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
@@ -35,13 +34,17 @@ export default defineConfig({
             name: process.env.VITE_SENTRY_RELEASE,
             deploy: { env: process.env.VITE_SENTRY_ENVIRONMENT ?? "development" },
           },
-          // Delete only the client (browser) maps after upload — the Worker's own
-          // map (dist/catalyst_api/index.js.map) must survive for `wrangler deploy`
-          // to upload it (wrangler.jsonc upload_source_maps).
+          // Delete only the client (browser) maps after upload — the Worker's
+          // own map must survive for Alchemy to ship it with the bundle.
           sourcemaps: { filesToDeleteAfterUpload: ["./dist/client/**/*.map"] },
         })
       : undefined,
-    cloudflare(),
+    // NOTE: no Cloudflare plugin here. `alchemy dev` / `alchemy deploy` run this
+    // config through Vite and inject their own resource-aware Cloudflare plugin,
+    // whose bindings come from `alchemy.run.ts`. Adding a second instance would
+    // spin up a second workerd runtime without those bindings. A bare
+    // `vite build` therefore only produces the SPA bundle — the deployed Worker
+    // is always built by Alchemy.
   ],
   build: {
     sourcemap: true,

@@ -32,7 +32,7 @@ const handler = {
     ctx: ExecutionContext,
   ): Promise<void> {
     // Daily maintenance (06:00 UTC in prod, 22:00 UTC in staging — see
-    // wrangler.jsonc `crons`): reconcile reactor identities from Slack,
+    // alchemy.run.ts `crons`): reconcile reactor identities from Slack,
     // refresh custom-emoji art, and verify aggregate integrity. Each job is
     // isolated so one failure never skips the rest. Role sync stays here until
     // Plan 03 replaces Slack-derived roles with manual assignment.

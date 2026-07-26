@@ -7,6 +7,7 @@ allowBuilds:
   "@sentry/cli": true
   sharp: false
   "@prisma/client": true
+  msgpackr-extract: set this to true or false
 
 # Refuse to install any package version published less than 7 days ago (10080
 # minutes). Guards against a compromised fresh release landing in the tree.
@@ -17,3 +18,18 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - oxlint-tsgolint
   - "@oxlint-tsgolint/*"
+
+# alchemy declares optional peers on drizzle v1 (release candidates) for its
+# `alchemy/Drizzle` helpers. We don't use those — D1 migrations go through
+# alchemy's own SQL runner — so our drizzle 0.x stays, and the peer warning is
+# silenced rather than dragging the ORM to an rc.
+#
+# wrangler wants @cloudflare/workers-types v5, but better-auth, @sentry/cloudflare
+# and drizzle-orm all compile against v4 — and wrangler is only used here for D1
+# export/import, never for its types. Staying on v4 keeps one copy of the Workers
+# globals in the type graph.
+peerDependencyRules:
+  allowedVersions:
+    "alchemy>drizzle-orm": "0.45.2"
+    "alchemy>drizzle-kit": "0.31.10"
+    "wrangler>@cloudflare/workers-types": "4.20260702.1"

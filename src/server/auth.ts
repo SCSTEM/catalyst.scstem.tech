@@ -5,7 +5,7 @@ import { slack } from "better-auth/social-providers";
 import { createDb } from "./db/client";
 import * as schema from "./db/schema";
 
-// Guard value for a fresh fork/environment whose wrangler.jsonc still carries
+// Guard value for a fresh fork/environment whose alchemy.run.ts still carries
 // this literal instead of a real workspace id — `createAuth` refuses to serve
 // rather than accept Slack sign-ins from any workspace. Typed as `string`
 // (not inferred as a literal) so the equality check below compiles against
@@ -26,7 +26,7 @@ const SLACK_TEAM_ID_PLACEHOLDER: string = "REPLACE_WITH_SC2_TEAM_ID";
 export function createAuth(env?: Env, ctx?: { waitUntil: (promise: Promise<unknown>) => void }) {
   if (env && (!env.SLACK_TEAM_ID || env.SLACK_TEAM_ID === SLACK_TEAM_ID_PLACEHOLDER)) {
     throw new Error(
-      "SLACK_TEAM_ID is not configured (wrangler.jsonc `vars`) — refusing to serve requests with Slack sign-in unrestricted to any workspace.",
+      "SLACK_TEAM_ID is not configured (alchemy.run.ts) — refusing to serve requests with Slack sign-in unrestricted to any workspace.",
     );
   }
 

@@ -1,18 +1,17 @@
 # Local dev environment — copy to `.dev.vars` (gitignored) and fill in.
 #
-# `.dev.vars` is the single source of local env vars:
-#   • the @cloudflare/vite-plugin loads it into the Worker's `env` in dev
-#   • mise imports it (mise.toml `[env]._.file`) so tasks (wrangler, vite build)
-#     also see these vars in the process env
-# In staging/prod, Worker secrets are set with `wrangler secret put <NAME>`; the
-# CLI/build vars come from your shell/CI. Non-secret config (PRODUCTION,
-# SENTRY_ENVIRONMENT) lives in wrangler.jsonc `vars`. See docs/DEPLOY.md.
+# `.dev.vars` is the single source of environment config for every stage:
+#   • mise imports it (mise.toml `[env]._.file`) so tasks see these vars
+#   • the alchemy CLI is invoked with `--env-file .dev.vars`, so `alchemy.run.ts`
+#     resolves its `Config.redacted(...)` values from here and uploads them as
+#     Cloudflare secrets on deploy
+# There is no `wrangler secret put` step any more, and no wrangler.jsonc `vars`:
+# non-secret config (SLACK_TEAM_ID, SENTRY_ENVIRONMENT, BETTER_AUTH_URL) is
+# declared per stage in `alchemy.run.ts`. See docs/DEPLOY.md.
 
 # ── Worker secrets (Better Auth + Slack) ──────────────────────────────────────
 # Session signing secret (>=32 chars). Generate: openssl rand -base64 32
 BETTER_AUTH_SECRET=
-# Public base URL of the app. Dev: http://localhost:5173
-BETTER_AUTH_URL=http://localhost:5173
 # Slack "Sign in with Slack" OAuth app. Redirect URL (dev):
 #   http://localhost:5173/api/auth/callback/slack
 SLACK_CLIENT_ID=
@@ -24,12 +23,19 @@ SLACK_SIGNING_SECRET=
 # Worker error reporting (optional locally; events tagged environment=development).
 SENTRY_DSN=
 
-# ── Deploy / build (consumed by mise-run tasks via the process env) ────────────
-# Wrangler auth for deploys + remote D1. Token perms: Workers Scripts:Edit, D1:Edit.
+# ── Local dev only ────────────────────────────────────────────────────────────
+# Dev test-user login panel. Bound only on the `dev` stage (alchemy.run.ts), so
+# the /api/dev/login bypass cannot reach staging or production. Set to "true".
+DEV_AUTH=
+
+# ── Deploy / build ────────────────────────────────────────────────────────────
+# Cloudflare auth for alchemy (deploys, D1, the state store) and for the wrangler
+# D1 export/import behind `mise run db:pull`. Token perms: Workers Scripts:Edit,
+# D1:Edit, Workers KV:Edit. Alternatively run `alchemy login` once and omit this.
 # https://dash.cloudflare.com/profile/api-tokens
 CLOUDFLARE_API_TOKEN=
 # Client (SPA) Sentry DSN — Vite exposes VITE_* from the process env at build time.
 VITE_SENTRY_DSN=
-# Sentry source-map upload during `vite build` (optional).
+# Sentry source-map upload during the Vite build that alchemy runs (optional).
 SENTRY_ORG=
 SENTRY_AUTH_TOKEN=

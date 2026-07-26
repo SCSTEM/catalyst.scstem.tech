@@ -9,7 +9,9 @@ out
 # cloudflare
 .wrangler
 .dev.vars
-worker-configuration.d.ts
+
+# alchemy — bundle output, build memo cache, and any local state store
+.alchemy
 
 # generated types
 .types

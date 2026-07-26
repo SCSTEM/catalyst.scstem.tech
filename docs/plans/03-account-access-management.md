@@ -44,7 +44,7 @@ Coordinate with Plan 02 on `src/server/index.ts` `scheduled` (both edit it).
    bits and keep reconciliation.)
 5. **`src/server/routes/me.ts`:** `role: person.roleOverride ?? "student"`.
 6. **Delete `src/server/lib/settings.ts`** and remove its usages.
-7. **`wrangler.jsonc`:** update the cron comment (no longer "role sync"); the schedule itself is
+7. **`alchemy.run.ts`:** update the cron comment (no longer "role sync"); the schedule itself is
    owned by Plan 02 (daily reconciliation).
 
 ## Part B — Access enforcement (`active`)
@@ -103,7 +103,7 @@ isolation):
 3. `mise run generate:db` → a fresh `0005_*.sql` is produced from the 0004 snapshot: creates the
    auth tables + `users` columns (email / role_override / active / last_synced_at / **visible**;
    **no `slack_role`**) and **no `settings` table**. Review the generated SQL.
-4. Apply locally: `mise run db:migrate:local` (local D1 is rebuilt from scratch → clean).
+4. Apply to the dev stage: `mise run db:reset` (recreates `catalyst-db-dev` from scratch → clean).
 
 > **Environments:** 0005 is **unreleased everywhere** — confirmed _not_ applied to staging or
 > production, and local is rebuilt fresh. So the regenerated 0005 applies cleanly everywhere with
@@ -153,7 +153,7 @@ Rebuild in **calm** mood using Plan 01's `rolePill` / `statusDot`:
 
 ## Verification
 
-- `mise run verify` passes; `mise run db:migrate:local` applies cleanly; review the migration SQL.
+- `mise run verify` passes; `mise run db:reset` applies the migrations cleanly; review the SQL.
 - **Roles:** assigning a role in admin changes the user's effective role with no Slack dependency;
   no role-sync runs anywhere (grep shows `syncRoles`/`deriveSlackRole`/`slack_role` gone).
 - **Access:** disabling an account 401s its API calls and bounces it to `/login` with a clear

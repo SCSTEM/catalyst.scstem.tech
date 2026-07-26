@@ -59,7 +59,7 @@ slack_user_groups:
   updatedAt      text
 ```
 
-`mise run generate:db` → review → `mise run db:migrate:local`.
+`mise run generate:db` → review → `mise run dev` (alchemy applies it to the dev database).
 
 ## Server (`src/server/routes/`)
 

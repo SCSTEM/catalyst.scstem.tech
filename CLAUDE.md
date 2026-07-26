@@ -18,41 +18,54 @@ mise run fmt             # oxfmt (write)   /   mise run fmt:check
 mise run verify          # typecheck + fmt:check (typecheck subsumes lint)
 
 # Development (single worker serving SPA assets + API on :5173)
-mise run dev             # applies local D1 migrations, then vite
+mise run dev             # alchemy dev --stage dev (migrates + seeds, then vite)
 
 # Database
 mise run generate:db         # generate Drizzle migration from schema.ts
-mise run db:migrate:local    # apply migrations to local D1
-mise run db:migrate:staging  # apply to staging D1
-mise run db:migrate:prod     # apply to prod D1 (confirmation prompt)
-mise run db:pull             # pull staging D1 into local (wipes local first); `db:pull prod`
+mise run db:pull             # copy staging data into the dev DB; `db:pull prod`
+mise run db:reset            # delete + recreate the dev DB, re-migrate, re-seed
+mise run db:seed             # re-import scripts/seed-dev-users.sql into the dev DB
 mise run generate:auth       # regenerate src/server/db/auth-schema.ts from auth.ts
-mise run generate:types      # regenerate worker-configuration.d.ts from wrangler.jsonc
 
-# Deploy (single worker; typecheck → build → migrate → wrangler deploy)
+# Infrastructure (alchemy; alchemy.run.ts is the single source of truth)
+mise run plan                # show what a deploy would change; `plan prod`
 mise run deploy              # staging (default); `deploy prod` confirms interactively
+mise run tail                # stream live Worker logs; `tail prod`
 ```
 
 - **Package manager is pnpm.** A repo-level `minimumReleaseAge` age-gate in `pnpm-workspace.yaml` (7 days = 10080 minutes) blocks packages newer than ~7 days — NEVER disable/override it; pin to older versions if an install is blocked. Time-critical exceptions go in `minimumReleaseAgeExclude`, not by lowering the gate.
-- **Local** is the default for D1 commands. **Staging** is the default for `db:pull` and `deploy`. **Production** always needs an explicit `prod` argument and confirms interactively.
-- **Config ownership:** structural non-secret vars (`PRODUCTION`, `SENTRY_ENVIRONMENT`) live only in `wrangler.jsonc` `vars`; runtime secrets in `wrangler secret put` / `.dev.vars`; build/deploy vars (`CLOUDFLARE_API_TOKEN`, `SENTRY_AUTH_TOKEN`, `VITE_SENTRY_DSN`) in `.dev.vars`. Table in `README.md`. Sentry is required in staging/prod, optional in dev — builds work without any Sentry credentials.
+- **Staging is the default** for `deploy`, `plan`, `tail`, and `db:pull`. **Production** always needs an explicit `prod` argument and confirms interactively. The `dev` stage is what `mise run dev` uses.
+- **There are no `db:migrate:*` tasks.** Alchemy applies pending migrations as part of `dev` and `deploy`, tracked in the wrangler-compatible `d1_migrations` table. Write a migration with `generate:db`, then deploy.
+- **Config ownership:** non-secret per-stage config (worker/database names, domain, cron, `SLACK_TEAM_ID`, `SENTRY_ENVIRONMENT`) lives in `alchemy.run.ts`; runtime secrets are declared there as `Config.redacted(...)` and resolved from `.dev.vars` at deploy time (no `wrangler secret put`); build/deploy vars (`CLOUDFLARE_API_TOKEN`, `SENTRY_AUTH_TOKEN`, `VITE_SENTRY_DSN`) also live in `.dev.vars`. Table in `README.md`. Sentry is required in staging/prod, optional in dev — builds work without any Sentry credentials.
+- **`alchemy dev` is not offline.** Alchemy has no local-SQLite mode: the `dev` stage binds a real `catalyst-db-dev` D1 database. Local dev needs Cloudflare auth (`alchemy login`, or `CLOUDFLARE_API_TOKEN` in `.dev.vars`).
 
 ## Architecture
 
-Single pnpm package deployed as **one Cloudflare Worker** (via `@cloudflare/vite-plugin`) that serves the SPA static assets AND the API. There is no separate Pages build.
+Single pnpm package deployed as **one Cloudflare Worker** that serves the SPA static assets AND the API. There is no separate Pages build.
 
 ```
-src/server/   # Hono API + Slack events + BetterAuth + D1 (Worker entry: src/server/index.ts)
-src/client/   # React 19 + Vite SPA (TanStack Router file-based + TanStack Query)
-src/shared/   # Zod schemas + role helpers — browser-safe, imported by both sides
-migrations/   # Drizzle migrations (wrangler's default dir)
+alchemy.run.ts  # Infrastructure: Worker + D1 + domain + cron + bindings, per stage
+src/server/     # Hono API + Slack events + BetterAuth + D1 (Worker entry: src/server/index.ts)
+src/client/     # React 19 + Vite SPA (TanStack Router file-based + TanStack Query)
+src/shared/     # Zod schemas + role helpers — browser-safe, imported by both sides
+migrations/     # Drizzle migrations, applied to D1 by alchemy
 ```
 
 - **Import boundary (oxlint-enforced):** `src/client` may only `import type` from `@server`; `src/server` may not import client code; share runtime code via `@shared`. Aliases: `@client/*`, `@shared/*`, `@server/*`.
 
+### Infrastructure (Alchemy)
+
+`alchemy.run.ts` replaced `wrangler.jsonc` and the wrangler-driven mise tasks. It is an [Alchemy](https://alchemy.run) stack — TypeScript-as-IaC on Effect — declaring one `Cloudflare.Website.Vite` Worker (SPA assets + API entry, custom domain, cron trigger, bindings, secrets) and one `Cloudflare.D1.Database` per stage: `prod`, `staging`, `dev`.
+
+- **Pinned physical names.** Worker and database names are set explicitly rather than derived from `${app}-${stage}-${id}`, so Alchemy adopts the live resources wrangler created instead of provisioning empty duplicates. Do not rename them.
+- **The D1 databases are `RemovalPolicy.retain()`-ed** — they hold the only copy of the reaction history.
+- **`Env` is inferred, not written.** `src/server/env.d.ts` derives the global `Env` from the stack via `InferEnv`, so bindings and handler types cannot drift. There is no `wrangler types` step and no `worker-configuration.d.ts`.
+- **Vite has no Cloudflare plugin of its own.** `alchemy dev`/`deploy` run `vite.config.ts` and inject their own resource-aware plugin; adding a second would start a second workerd runtime without bindings. A bare `vite build` produces only the SPA bundle.
+- Alchemy v2 is in **alpha** — `alchemy`, `effect`, and `@effect/platform-node` are pinned to exact beta versions. Treat upgrades as deliberate work, not routine bumps.
+
 ### Worker request routing
 
-`src/server/index.ts` is the Worker entry: `/api/slack/events` → `slack-cloudflare-workers` SDK (signature verification); everything else → the Hono app (`src/server/app.ts`). The `scheduled` handler runs the daily 06:00 UTC maintenance cron (reconcile reactor identities, refresh custom-emoji art, verify aggregate integrity, and — until Plan 03 — refresh Slack roles). Non-`/api/*` paths are served as static assets (SPA fallback) — see `wrangler.jsonc` `assets` + `run_worker_first: ["/api/*"]`.
+`src/server/index.ts` is the Worker entry: `/api/slack/events` → `slack-cloudflare-workers` SDK (signature verification); everything else → the Hono app (`src/server/app.ts`). The `scheduled` handler runs the daily 06:00 UTC maintenance cron (reconcile reactor identities, refresh custom-emoji art, verify aggregate integrity, and — until Plan 03 — refresh Slack roles). Non-`/api/*` paths are served as static assets (SPA fallback) — see `alchemy.run.ts` `assets` (`runWorkerFirst: ["/api/*"]`, `notFoundHandling: "single-page-application"`).
 
 ### Type-safe RPC chain
 
