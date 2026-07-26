@@ -1,6 +1,6 @@
 [tools]
 node = "26.1.0"
-pnpm = "11.12.0"
+pnpm = "11.17.0"
 
 "npm:@better-auth/cli" = "1.4.21"
 "npm:@puppeteer/browsers" = "3.0.4"

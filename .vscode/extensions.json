@@ -1,10 +1,10 @@
 {
   "recommendations": [
-    "oxc.oxc-vscode",
     "bradlc.vscode-tailwindcss",
     "cloudflare.cloudflare-workers-bindings-extension",
-    "yoavbls.pretty-ts-errors",
+    "hverlin.mise-vscode",
+    "oxc.oxc-vscode",
     "TypeScriptTeam.native-preview",
-    "mikestead.dotenv"
+    "yoavbls.pretty-ts-errors"
   ]
 }

@@ -1,14 +1,14 @@
 {
   "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "file",
   "editor.codeActionsOnSave": {
     "source.organizeImports": "explicit"
   },
   "oxc.enable": true,
 
-  "js/ts.tsdk.path": "node_modules/typescript/lib",
-  "js/ts.tsdk.promptToUseWorkspaceVersion": true,
   "js/ts.experimental.useTsgo": true,
+  "js/ts.tsdk.path": "./web/node_modules/typescript/lib",
   "js/ts.preferences.importModuleSpecifier": "non-relative",
 
   "files.associations": {
@@ -16,26 +16,23 @@
     ".dev.vars*": "dotenv"
   },
 
-  // Tailwind v4 IntelliSense in CSS + the cva/cx/cn helpers.
-  "tailwindCSS.experimental.classRegex": [
-    ["cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"],
-    ["cx\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"],
-    ["cn\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"]
-  ],
+  "tailwindCSS.experimental.classRegex": [["cn\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"]],
 
-  // Hide generated/build files from the explorer + search.
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "files.trimFinalNewlines": true,
   "files.exclude": {
     "**/routeTree.gen.ts": true,
     "**/*.tsbuildinfo": true,
-    "**/.tanstack": true
+    "**/.tanstack": true,
+    ".wrangler": true,
+    "worker-configuration.d.ts": true
   },
   "search.exclude": {
     "**/routeTree.gen.ts": true,
     "**/*.tsbuildinfo": true,
-    "**/.tanstack": true
-  },
-
-  "[markdown]": {
-    "editor.defaultFormatter": "yzhang.markdown-all-in-one"
+    "**/.tanstack": true,
+    ".wrangler": true,
+    "worker-configuration.d.ts": true
   }
 }
