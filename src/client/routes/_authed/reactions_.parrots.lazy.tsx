@@ -1,6 +1,6 @@
-import { GlowingText } from "@client/components/ui/GlowingText";
 import { ParrotProfileCard } from "@client/components/parrots/ParrotProfileCard";
 import { VaporwaveCanvas } from "@client/components/parrots/VaporwaveCanvas";
+import { GlowingText } from "@client/components/ui/GlowingText";
 import { useParrotEmojis } from "@client/hooks/queries";
 import { createLazyFileRoute } from "@tanstack/react-router";
 

@@ -1,5 +1,5 @@
-import { Avatar } from "@client/components/ui/Avatar";
 import { StatsLayout } from "@client/components/layouts/StatsLayout";
+import { Avatar } from "@client/components/ui/Avatar";
 import { Button } from "@client/components/ui/primitives/button";
 import { Card } from "@client/components/ui/primitives/card";
 import {

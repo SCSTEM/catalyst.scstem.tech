@@ -1,5 +1,5 @@
-import { Avatar } from "@client/components/ui/Avatar";
 import { LeaderboardRow } from "@client/components/stats/LeaderboardRow";
+import { Avatar } from "@client/components/ui/Avatar";
 import { useUserRankings } from "@client/hooks/queries";
 import { useStatsFilters } from "@client/hooks/useStatsFilter";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";

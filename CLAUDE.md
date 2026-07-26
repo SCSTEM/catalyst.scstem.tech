@@ -12,10 +12,10 @@ Single pnpm package. All commands run via [mise](https://mise.jdx.dev/) — run 
 
 ```bash
 # Verify changes (run before marking work done — the user runs the actual build)
-mise run typecheck       # tsc --noEmit
-mise run lint            # oxlint
+mise run typecheck       # oxlint --type-check (tsgolint: lint + full TS diagnostics, app + scripts)
+mise run lint            # oxlint (type-aware rules only, no TS diagnostics)
 mise run fmt             # oxfmt (write)   /   mise run fmt:check
-mise run verify          # typecheck + lint + fmt:check
+mise run verify          # typecheck + fmt:check (typecheck subsumes lint)
 
 # Development (single worker serving SPA assets + API on :5173)
 mise run dev             # applies local D1 migrations, then vite
