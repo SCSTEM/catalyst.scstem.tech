@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { slack, type SlackProfile } from "better-auth/social-providers";
+import { slack } from "better-auth/social-providers";
 
 import { createDb } from "./db/client";
 import * as schema from "./db/schema";
@@ -40,6 +40,9 @@ export function createAuth(env?: Env, ctx?: { waitUntil: (promise: Promise<unkno
     basePath: "/api/auth",
     baseURL: env?.BETTER_AUTH_URL,
     secret: env?.BETTER_AUTH_SECRET,
+    // CLI schema generation runs env-less and never opens a connection (see
+    // docstring), so the placeholder binding is safe.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     database: drizzleAdapter(createDb(env?.DB ?? ({} as unknown as D1Database)), {
       provider: "sqlite",
       schema,
@@ -61,7 +64,7 @@ export function createAuth(env?: Env, ctx?: { waitUntil: (promise: Promise<unkno
           if (!info) {
             return null;
           }
-          const profile = info.data as SlackProfile;
+          const profile: Record<string, unknown> = info.data ?? {};
           if (env?.SLACK_TEAM_ID && profile["https://slack.com/team_id"] !== env.SLACK_TEAM_ID) {
             return null;
           }

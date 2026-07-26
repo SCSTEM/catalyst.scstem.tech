@@ -18,12 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@client/components/ui/
 import { useCategoryData, useEmojiTrends, useUserTrends } from "@client/hooks/queries";
 import { useStatsFilters } from "@client/hooks/useStatsFilter";
 import { categorizeEmojis } from "@client/lib/emojiCategories";
-import {
-  CHART_PALETTE,
-  type ChartInterval,
-  capitalizeWord,
-  chartIntervals,
-} from "@client/lib/utils";
+import { CHART_PALETTE, capitalizeWord, chartIntervals, isOneOf } from "@client/lib/utils";
 import { useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { Area, AreaChart, CartesianGrid, Cell, Label, Pie, PieChart, XAxis, YAxis } from "recharts";
@@ -34,7 +29,14 @@ import { Emoji } from "./Emoji";
 function ChartIntervalSelector() {
   const { chartInterval, setChartInterval } = useStatsFilters();
   return (
-    <Tabs value={chartInterval} onValueChange={(v) => setChartInterval(v as ChartInterval)}>
+    <Tabs
+      value={chartInterval}
+      onValueChange={(v) => {
+        if (isOneOf(chartIntervals, v)) {
+          setChartInterval(v);
+        }
+      }}
+    >
       <TabsList className="w-full">
         {chartIntervals.map((p) => (
           <TabsTrigger key={p} value={p} className="w-full">
@@ -317,7 +319,10 @@ export function Trends() {
   const [tab, setTab] = useState<ChartTab>("emoji-trends");
 
   const handleChange = (nextValue: string) => {
-    const next = nextValue as ChartTab;
+    if (!isOneOf(CHART_TABS, nextValue)) {
+      return;
+    }
+    const next = nextValue;
     if (next === tab) {
       return;
     }

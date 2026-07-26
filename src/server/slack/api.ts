@@ -33,7 +33,10 @@ export async function slackApi<T>(
     if (!res.ok) {
       throw new Error(`Slack API ${method} HTTP ${res.status}`);
     }
-    const data = (await res.json()) as T & SlackResponse;
+    const raw: unknown = await res.json();
+    // Trusting Slack's documented shape for T; ok/error are checked at runtime.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    const data = raw as T & SlackResponse;
     if (!data.ok) {
       throw new Error(`Slack API ${method}: ${data.error}`);
     }

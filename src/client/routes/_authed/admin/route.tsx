@@ -17,6 +17,7 @@ import {
   useSaveAdminSettings,
   useSetRoleOverride,
 } from "@client/hooks/queries";
+import { isOneOf } from "@client/lib/utils";
 import { ROLES, type Role } from "@shared/schemas";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
@@ -101,7 +102,13 @@ function UserRow({
       </div>
       <Select
         value={value}
-        onValueChange={(next) => onChange(next === NO_OVERRIDE ? null : (next as Role))}
+        onValueChange={(next) => {
+          if (next === NO_OVERRIDE) {
+            onChange(null);
+          } else if (isOneOf(ROLES, next)) {
+            onChange(next);
+          }
+        }}
       >
         <SelectTrigger className="w-44 shrink-0">
           <SelectValue />
