@@ -8,6 +8,10 @@ export const ROLES = ["lead_mentor", "mentor", "lead_student", "student", "paren
 export const roleSchema = z.enum(ROLES);
 export type Role = (typeof ROLES)[number];
 
+/** Time buckets the trend endpoints can aggregate by. */
+export const PERIODS = ["day", "week", "month"] as const;
+export type Period = (typeof PERIODS)[number];
+
 /**
  * Effective role = manual override, else the Slack-derived role, else the
  * default `student` (any authenticated user is at least a student).
@@ -41,16 +45,6 @@ export function deriveSlackRole(
 /** Only lead_mentors may assign role overrides. */
 export function canManageRoles(role: Role): boolean {
   return role === "lead_mentor";
-}
-
-/** Only lead_mentors may edit the channel settings. */
-export function canEditSettings(role: Role): boolean {
-  return role === "lead_mentor";
-}
-
-/** Every authenticated role can view the reactions leaderboard. */
-export function canViewReactions(_role: Role): boolean {
-  return true;
 }
 
 /** Body for a lead_mentor setting another user's role override. */

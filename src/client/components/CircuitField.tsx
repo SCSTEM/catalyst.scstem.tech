@@ -135,6 +135,10 @@ export function CircuitField({
         t: 0,
         speed: 0.003 + Math.random() * 0.003,
       };
+
+      // Setting canvas.width cleared the bitmap; without this, a resize under
+      // reduced motion (no rAF loop) leaves the canvas blank.
+      draw();
     }
 
     function draw() {

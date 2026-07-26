@@ -1,5 +1,5 @@
 import { deriveSlackRole } from "@shared/schemas";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import type { DB } from "../db/client";
 import { account, users } from "../db/schema";
@@ -36,7 +36,9 @@ async function channelMembers(
  * Refresh Slack-derived roles from channel membership. Targets authenticated
  * users (those with a linked Slack account) by default; pass `userIds` to sync a
  * subset (used for the on-login background refresh). `role_override` is never
- * touched — only the channel-derived `slack_role` + `last_synced_at`.
+ * touched — only the channel-derived `slack_role`. `last_synced_at` is owned by
+ * profile reconciliation (see `lib/reconcile.ts`); bumping it here would starve
+ * the 30-day profile-staleness refresh for every synced user.
  */
 export async function syncRoles(
   env: Env,
@@ -67,10 +69,7 @@ export async function syncRoles(
   let updated = 0;
   for (const id of targets) {
     const slackRole = deriveSlackRole(id, mentors, parents, leads);
-    await db
-      .update(users)
-      .set({ slackRole, lastSyncedAt: sql`(datetime('now'))` })
-      .where(eq(users.userId, id));
+    await db.update(users).set({ slackRole }).where(eq(users.userId, id));
     updated++;
   }
   return { updated };

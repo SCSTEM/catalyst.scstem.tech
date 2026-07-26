@@ -93,7 +93,7 @@ export const withContext: MiddlewareHandler<AppEnv> = async (c, next) => {
   );
 
   // First login (no derived role yet): refresh this user's role in the
-  // background so it's correct on the next request. The hourly cron reconciles
+  // background so it's correct on the next request. The daily cron reconciles
   // everyone else.
   if (person && person.slackRole === null) {
     c.executionCtx.waitUntil(

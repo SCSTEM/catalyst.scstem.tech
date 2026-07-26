@@ -46,6 +46,9 @@ run = "pn run build"
 
 [tasks.typecheck]
 description = "Type-check the whole project (app + scripts)"
+# generate:types first so a fresh clone has worker-configuration.d.ts
+# (wrangler types is fast and works offline).
+depends = ["generate:types"]
 run = "pn run typecheck"
 
 [tasks.lint]

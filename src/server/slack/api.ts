@@ -3,8 +3,8 @@ const MAX_RETRIES = 5;
 type SlackResponse = { ok: boolean; error?: string };
 
 /**
- * Rate-limited Slack API helper for Worker runtime.
- * Adapted from scripts/backfill.ts — retries on 429 with Retry-After.
+ * Rate-limited Slack API helper for Worker runtime — retries on 429,
+ * honoring the Retry-After header.
  */
 export async function slackApi<T>(
   token: string,

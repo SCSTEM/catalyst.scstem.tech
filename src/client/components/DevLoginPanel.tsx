@@ -59,7 +59,7 @@ export default function DevLoginPanel({ redirectTo }: { redirectTo?: string }) {
           </Button>
         ))}
       </div>
-      {error ? <p className="text-destructive mt-2 text-sm">{error}</p> : null}
+      {error ? <p className="text-danger mt-2 text-sm">{error}</p> : null}
     </div>
   );
 }

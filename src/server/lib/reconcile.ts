@@ -16,7 +16,7 @@ const STALE_AFTER = "-30 days";
  * Fetch and upsert the given user ids' Slack profiles, sequentially so the
  * shared rate-limited client can pace itself. Returns how many were written.
  */
-export async function ensureProfiles(token: string, db: DB, userIds: string[]): Promise<number> {
+async function ensureProfiles(token: string, db: DB, userIds: string[]): Promise<number> {
   let written = 0;
   for (const userId of userIds) {
     const profile = await fetchSlackUser(token, userId);
@@ -75,25 +75,30 @@ export async function reconcileUsers(
 }
 
 /**
- * Assert `SUM(reaction_totals.count) == COUNT(reactions)`. On drift, rebuild
- * both aggregate tables from `reactions` — the ONLY place a global rebuild is
- * allowed (live writes and backfill maintain them incrementally via triggers).
- * Logs a warning when a repair was needed.
+ * Assert both `SUM(reaction_totals.count)` and `SUM(user_emoji_counts.count)`
+ * equal `COUNT(reactions)`. On drift in either, rebuild both aggregate tables
+ * from `reactions` — the ONLY place a global rebuild is allowed (live writes
+ * and backfill maintain them incrementally via triggers). Logs a warning when
+ * a repair was needed.
  */
 export async function verifyAndRepairAggregates(db: DB): Promise<{ drift: boolean }> {
-  const [totals, actual] = await Promise.all([
+  const [totals, perUser, actual] = await Promise.all([
     db.select({ sum: sql<number>`coalesce(sum(${reactionTotals.count}), 0)` }).from(reactionTotals),
+    db
+      .select({ sum: sql<number>`coalesce(sum(${userEmojiCounts.count}), 0)` })
+      .from(userEmojiCounts),
     db.select({ count: count() }).from(reactions),
   ]);
 
   const totalsSum = totals[0]?.sum ?? 0;
+  const perUserSum = perUser[0]?.sum ?? 0;
   const actualCount = actual[0]?.count ?? 0;
-  if (totalsSum === actualCount) {
+  if (totalsSum === actualCount && perUserSum === actualCount) {
     return { drift: false };
   }
 
   console.warn(
-    `aggregate drift detected: reaction_totals sum=${totalsSum}, reactions count=${actualCount}; rebuilding`,
+    `aggregate drift detected: reaction_totals sum=${totalsSum}, user_emoji_counts sum=${perUserSum}, reactions count=${actualCount}; rebuilding`,
   );
 
   const emojiCounts = db

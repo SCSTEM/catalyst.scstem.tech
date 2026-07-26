@@ -13,15 +13,21 @@ const DevLoginPanel = import.meta.env.PROD
   : lazy(() => import("@client/components/DevLoginPanel"));
 
 const loginSearchSchema = z.object({
-  redirect: z.string().optional(),
+  // Same-origin paths only ("//host" is protocol-relative, so reject it too);
+  // anything else degrades to no redirect rather than an open redirect.
+  redirect: z
+    .string()
+    .refine((r) => r.startsWith("/") && !r.startsWith("//"))
+    .optional()
+    .catch(undefined),
 });
 
 export const Route = createFileRoute("/login")({
   validateSearch: loginSearchSchema,
-  beforeLoad: async () => {
+  beforeLoad: async ({ search }) => {
     const { data } = await authClient.getSession();
     if (data?.session && data?.user) {
-      throw redirect({ to: "/reactions/emojis" });
+      throw redirect({ href: search.redirect ?? "/reactions/emojis" });
     }
   },
   head: () => ({
@@ -53,7 +59,9 @@ function LoginScreen() {
               >
                 ◉
               </span>
-              <CardTitle className="font-heading text-brand-text text-2xl">Catalyst</CardTitle>
+              <CardTitle className="font-heading font-display text-brand-text text-2xl">
+                Catalyst
+              </CardTitle>
             </div>
             <p className="text-muted-foreground text-sm">SC2 team hub — sign in to continue.</p>
           </CardHeader>

@@ -1,6 +1,6 @@
 -- Rebuild the pre-aggregated tables from `reactions` (idempotent).
 -- Used when importing data into a fresh database (see docs/DEPLOY.md) or to
--- repair aggregate drift. Mirrors the backfill workflow's rebuild step.
+-- repair aggregate drift.
 DELETE FROM reaction_totals;
 DELETE FROM user_emoji_counts;
 INSERT INTO reaction_totals (emoji, count)

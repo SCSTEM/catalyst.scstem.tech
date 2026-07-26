@@ -30,7 +30,11 @@ function RootLayout() {
 
   useEffect(() => {
     return onSessionExpired(() => {
-      void router.navigate({ to: "/login" });
+      // Preserve the current location so login can return the user to it.
+      void router.navigate({
+        to: "/login",
+        search: { redirect: router.state.location.href },
+      });
     });
   }, [router]);
 

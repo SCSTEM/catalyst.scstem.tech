@@ -1,4 +1,4 @@
-import { GlowingText } from "@client/components/GlowingText";
+import { GlowingText } from "@client/components/ui/GlowingText";
 import { ParrotProfileCard } from "@client/components/parrots/ParrotProfileCard";
 import { VaporwaveCanvas } from "@client/components/parrots/VaporwaveCanvas";
 import { useParrotEmojis } from "@client/hooks/queries";

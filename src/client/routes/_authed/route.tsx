@@ -1,5 +1,6 @@
 import { AppShell } from "@client/components/layouts/AppShell";
 import { meQueryOptions } from "@client/hooks/queries";
+import { StatsFiltersProvider } from "@client/hooks/useStatsFilter";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authed")({
@@ -17,9 +18,13 @@ export const Route = createFileRoute("/_authed")({
 });
 
 function AuthedLayout() {
+  // Filters live above the section routes so switching to parrots/members and
+  // back doesn't reset the season/interval selection.
   return (
-    <AppShell>
-      <Outlet />
-    </AppShell>
+    <StatsFiltersProvider>
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    </StatsFiltersProvider>
   );
 }

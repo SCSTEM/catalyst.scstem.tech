@@ -13,7 +13,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@client/components/ui/primitives/tabs";
 import { useSlackCustomEmojis } from "@client/hooks/queries";
 import { useFrcSeasons } from "@client/hooks/useFrcSeasons";
-import { StatsFiltersProvider, useStatsFilters } from "@client/hooks/useStatsFilter";
+import { useStatsFilters } from "@client/hooks/useStatsFilter";
 import { capitalizeWord, chartIntervals } from "@client/lib/utils";
 import { SelectLabel } from "@radix-ui/react-select";
 import { useQueryClient } from "@tanstack/react-query";
@@ -28,11 +28,7 @@ export const Route = createFileRoute("/_authed/reactions")({
 });
 
 function RouteComponent() {
-  return (
-    <StatsFiltersProvider>
-      <StatsRoute />
-    </StatsFiltersProvider>
-  );
+  return <StatsRoute />;
 }
 
 const tabs = [
@@ -179,7 +175,7 @@ function StatsRoute() {
         </Tabs>
 
         <div className="fixed right-2 bottom-2 z-50 flex h-10 gap-2 md:right-6 md:bottom-6">
-          {isMobile && (activeTab === "users" || activeTab === "trends") ? (
+          {isMobile && activeTab === "trends" ? (
             <Select value={chartInterval} onValueChange={setChartInterval}>
               <SelectTrigger>
                 <SelectValue />

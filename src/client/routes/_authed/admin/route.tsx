@@ -1,4 +1,4 @@
-import { Avatar } from "@client/components/Avatar";
+import { Avatar } from "@client/components/ui/Avatar";
 import { StatsLayout } from "@client/components/layouts/StatsLayout";
 import { Button } from "@client/components/ui/primitives/button";
 import { Card } from "@client/components/ui/primitives/card";
@@ -130,7 +130,14 @@ function SettingsForm() {
     return <p className="text-danger text-center">{error.message}</p>;
   }
 
-  return <SettingsFields settings={settings} onSave={saveSettings.mutate} />;
+  // Re-key so a background refetch (e.g. another admin saved) reseeds the form.
+  return (
+    <SettingsFields
+      key={JSON.stringify(settings)}
+      settings={settings}
+      onSave={saveSettings.mutate}
+    />
+  );
 }
 
 type SettingsValues = {

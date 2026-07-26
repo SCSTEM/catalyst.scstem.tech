@@ -4,9 +4,12 @@
  * server agree on the season near the July 1 boundary regardless of the
  * viewer's timezone.
  */
-export function getCurrentSeason(): number {
-  const now = new Date();
-  const year = now.getUTCFullYear();
-  const month = now.getUTCMonth() + 1;
+export function seasonOf(date: Date): number {
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth() + 1;
   return month >= 7 ? year + 1 : year;
+}
+
+export function getCurrentSeason(): number {
+  return seasonOf(new Date());
 }

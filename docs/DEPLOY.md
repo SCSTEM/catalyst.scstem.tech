@@ -47,17 +47,6 @@ mise run generate:db          # drizzle-kit generate → migrations/
 
 Schema changes are **additive** — never hand-edit or wipe files in `migrations/`.
 
-### Backfill historical Slack data
-
-```bash
-mise run backfill           # Local (default)
-mise run backfill staging   # Staging
-mise run backfill prod      # Production (asks for confirmation)
-```
-
-Requires `SLACK_BOT_TOKEN`. The task pages through channel history with
-automatic retries and applies the resulting SQL to the target D1.
-
 ### Safety guardrails
 
 - **Local/staging are the defaults** — production always takes an explicit `prod`

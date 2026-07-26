@@ -17,7 +17,7 @@ export function ParrotProfileCard({ emoji }: { emoji: string }) {
       <div className="flex gap-4">
         <div className="my-auto flex w-40 flex-col items-center gap-3 md:w-70">
           <Emoji name={emoji} size={160} hideTooltip />
-          <div className="text-md text-main-foreground bg-main rounded-base border-border shadow-shadow w-full truncate border-2 py-1 text-center font-mono text-ellipsis md:px-3 md:text-2xl">
+          <div className="text-main-foreground bg-main rounded-base border-border shadow-shadow w-full truncate border-[length:var(--edge-width)] py-1 text-center font-mono text-base text-ellipsis md:px-3 md:text-2xl">
             :{emoji}:
           </div>
         </div>
@@ -35,7 +35,7 @@ export function ParrotProfileCard({ emoji }: { emoji: string }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-parrot text-xs tracking-wider uppercase">{label}</dt>
+      <dt className="text-parrot label">{label}</dt>
       <dd className="font-heading text-base md:text-lg">{value}</dd>
     </div>
   );
