@@ -1,0 +1,87 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "import", "unicorn", "oxc"],
+  "options": { "typeAware": true },
+  "env": { "browser": true, "es2024": true },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "rules": {
+    "eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+    "typescript/no-explicit-any": "warn",
+    "typescript/consistent-type-imports": "warn",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-unsafe-type-assertion": "warn",
+    "react/jsx-key": "error",
+    "react/jsx-no-target-blank": "error",
+    "react/no-children-prop": "error",
+    "react/react-in-jsx-scope": "off",
+    "import/no-duplicates": "error",
+    "unicorn/prefer-node-protocol": "error",
+    "unicorn/consistent-function-scoping": "off",
+    "eslint/no-await-in-loop": "off",
+    "react/react-compiler": "error",
+    "react-perf/jsx-no-new-object-as-prop": "off",
+    "react-perf/jsx-no-jsx-as-prop": "off",
+    "import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }],
+    "curly": ["warn", "all", "consistent"]
+  },
+  "ignorePatterns": [
+    "dist",
+    "build",
+    "node_modules",
+    "coverage",
+    "**/routeTree.gen.ts",
+    "worker-configuration.d.ts",
+    "src/server/db/auth-schema.ts",
+    ".wrangler"
+  ],
+  "overrides": [
+    {
+      "files": ["src/client/components/ui/primitives/**"],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off",
+        "jsx-a11y/prefer-tag-over-role": "off",
+        "react-perf/jsx-no-new-object-as-prop": "off",
+        "react-perf/jsx-no-new-function-as-prop": "off",
+        "react/jsx-no-constructed-context-values": "off",
+        "no-shadow": "off"
+      }
+    },
+    {
+      "files": ["src/client/**/*.ts", "src/client/**/*.tsx"],
+      "rules": {
+        "typescript/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@server", "@server/**", "**/server/**"],
+                "allowTypeImports": true,
+                "message": "Client code may only import TYPES from the server (use `import type`). Put shared runtime code in src/shared (@shared)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/server/**/*.ts", "src/server/**/*.tsx"],
+      "rules": {
+        "typescript/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@client/**", "**/client/**"],
+                "message": "The server must not import client code. Share runtime code via src/shared (@shared)."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

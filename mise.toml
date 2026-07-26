@@ -1,48 +1,149 @@
-min_version = "2025.1.0"
-
 [tools]
-bun = "latest"
+node = "26.1.0"
+pnpm = "11.17.0"
+
+"npm:@better-auth/cli" = "1.4.21"
+"npm:@puppeteer/browsers" = "3.0.4"
+"npm:chrome-devtools-mcp" = "1.3.0"
+
+[settings]
+minimum_release_age = "7d"
+
+npm.package_manager = "pnpm"
 
 [env]
-PAGES_PROJECT = "catalyst-scstem-tech"
-CLOUDFLARE_INCLUDE_PROCESS_ENV = "true"
+_.file = { path = ".dev.vars", redact = true }
 
-# Password the AccessGate checks. Six-digit code matching the OTP input.
-SITE_PASSWORD = "000000"
+WRANGLER_SEND_METRICS = "false"
 
-# Cloudflare Turnstile secret - always pass
-TURNSTILE_SECRET_KEY = "1x0000000000000000000000000000000AA"
+[tasks.install]
+description = "Install dependencies"
+run = "pn install"
+
+[tasks."install:chrome"]
+description = "Install Chrome for Testing"
+depends = ["clean:chrome"]
+run = """
+bin=$(browsers install chrome@stable --path="$MISE_PROJECT_ROOT/.browser" | tail -n1 | awk '{print $2}')
+ln -sfn "$bin" "$MISE_PROJECT_ROOT/.browser/chrome/chrome"
+mkdir -p "$MISE_PROJECT_ROOT/.browser/chrome/user-data"
+echo "Chrome linked: .browser/chrome/chrome -> $bin"
+"""
+
+[tasks."clean:chrome"]
+description = "Remove the installed Chrome for Testing"
+run = "rm -rf .browser/chrome"
 
 [tasks.dev]
-description = "Start worker + web dev servers"
-run = "bun --filter '*' dev"
+description = "Apply local D1 migrations, seed dev users, then run the Vite dev server"
+depends = ["db:migrate:local", "db:seed"]
+run = "pn run dev"
 
-[tasks."dev:worker"]
-description = "Start Wrangler dev server on :8787"
-run = "bun --filter '@catalyst/worker' dev"
-
-[tasks."dev:web"]
-description = "Start Vite dev server on :5173"
-run = "bun --filter '@catalyst/web' dev"
+[tasks.build]
+description = "Type-check, then build the worker + client bundle"
+depends = "verify"
+run = "pn run build"
 
 [tasks.typecheck]
-description = "Type-check all packages (tsc -b)"
-run = "bunx tsc -b"
+description = "Type-check + lint via oxlint --type-check (tsgolint; covers app + scripts)"
+# generate:types first so a fresh clone has worker-configuration.d.ts
+# (wrangler types is fast and works offline).
+depends = ["generate:types"]
+run = "pn run typecheck"
 
-[tasks.check]
-description = "Lint + format with Biome (auto-fix)"
-run = "bunx biome check --write ."
+[tasks.lint]
+description = "Lint with oxlint (type-aware rules, no full type-check)"
+run = "pn run lint"
+
+[tasks.fmt]
+description = "Format with oxfmt"
+run = "pn run fmt"
+
+[tasks."fmt:check"]
+description = "Check formatting with oxfmt (no writes)"
+run = "pn run fmt:check"
 
 [tasks.verify]
-description = "Run all quality checks (typecheck + lint)"
-depends = ["typecheck", "check"]
+description = "Run all quality checks"
+# typecheck subsumes lint (same oxlint run plus TS diagnostics).
+depends = ["typecheck", "fmt:check"]
 
-[tasks."db:generate"]
-description = "Generate Drizzle migration from schema"
-run = "bunx drizzle-kit generate"
-dir = "packages/worker"
+[tasks."db:migrate:local"]
+description = "Apply D1 migrations to the local dev database"
+run = "pn exec wrangler d1 migrations apply DB --local"
 
-[tasks.typegen]
-description = "Generate Cloudflare Worker types"
-run = "bunx wrangler types"
-dir = "packages/worker"
+[tasks."db:seed"]
+description = "Seed local D1 with dev test users (one per role)"
+run = "pn exec wrangler d1 execute DB --local --file=scripts/seed-dev-users.sql -y"
+
+[tasks."db:migrate:staging"]
+description = "Apply D1 migrations to the staging database"
+run = "pn exec wrangler d1 migrations apply DB --remote --env staging"
+
+[tasks."db:migrate:prod"]
+description = "Apply D1 migrations to the production database"
+run = '''
+printf "Apply migrations to PRODUCTION D1? (y/N) "; read -r reply
+case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
+pn exec wrangler d1 migrations apply DB --remote
+'''
+
+[tasks."db:pull"]
+description = "Pull remote D1 data into local D1 (wipes local first) [staging (default)|prod]"
+run = '''
+env="${1:-staging}"
+dump="$(mktemp -t catalyst-d1-dump.XXXXXX.sql)"
+trap 'rm -f "$dump"' EXIT
+case "$env" in
+  staging) pn exec wrangler d1 export DB --remote --env staging --output="$dump" -y ;;
+  prod)
+    printf "Pull from PRODUCTION D1? (y/N) "; read -r reply
+    case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
+    pn exec wrangler d1 export DB --remote --output="$dump" -y ;;
+  *) echo "Usage: mise run db:pull [staging|prod]" >&2; exit 1 ;;
+esac
+rm -rf "{{config_root}}/.wrangler/state/v3/d1"
+pn exec wrangler d1 execute DB --local --file="$dump" -y
+pn exec wrangler d1 migrations apply DB --local
+pn exec wrangler d1 execute DB --local --file=scripts/seed-dev-users.sql -y
+'''
+
+[tasks."generate:auth"]
+description = "Regenerate the Better Auth Drizzle schema from auth.ts"
+run = "better-auth generate --config src/server/auth.ts --output src/server/db/auth-schema.ts -y"
+
+[tasks."generate:types"]
+description = "Generate the Env type from wrangler config (worker-configuration.d.ts)"
+run = "pn run generate:types"
+
+[tasks."generate:db"]
+description = "Generate Drizzle SQL migrations from the schema"
+run = "pn run generate:db"
+
+[tasks.deploy]
+description = "Build + migrate + deploy [staging (default)|prod]. Prod asks for confirmation."
+# Build, then dry-run the deploy, before migrating — so neither a failed
+# typecheck/build nor a bundle wrangler would reject can leave the remote DB
+# schema ahead of the deployed code.
+run = '''
+target="${1:-staging}"
+case "$target" in
+  staging)
+    wrangler_env="--env staging"
+    sentry_env="staging"
+    ;;
+  prod)
+    printf "Deploy to PRODUCTION? (y/N) "; read -r reply
+    case "$reply" in [Yy]) ;; *) echo "Aborted."; exit 1 ;; esac
+    wrangler_env=""
+    sentry_env="production"
+    ;;
+  *) echo "Usage: mise run deploy [staging|prod]" >&2; exit 1 ;;
+esac
+export VITE_SENTRY_RELEASE="$(git rev-parse --short HEAD)"
+export VITE_SENTRY_ENVIRONMENT="$sentry_env"
+mise run build
+pn exec wrangler deploy --dry-run $wrangler_env
+pn exec wrangler d1 migrations apply DB --remote $wrangler_env
+pn exec wrangler deploy $wrangler_env --var "SENTRY_RELEASE:$VITE_SENTRY_RELEASE" --var "SENTRY_ENVIRONMENT:$sentry_env"
+'''

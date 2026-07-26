@@ -1,34 +1,38 @@
 {
-  "editor.defaultFormatter": "biomejs.biome",
+  "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "file",
   "editor.codeActionsOnSave": {
-    "source.fixAll.biome": "explicit"
+    "source.organizeImports": "explicit"
   },
-  "typescript.preferences.importModuleSpecifier": "non-relative",
-  "editor.tabSize": 2,
-  "typescript.tsdk": "./node_modules/typescript/lib",
+  "oxc.enable": true,
+
+  "js/ts.experimental.useTsgo": true,
+  "js/ts.tsdk.path": "./web/node_modules/typescript/lib",
+  "js/ts.preferences.importModuleSpecifier": "non-relative",
+
+  "files.associations": {
+    "*.css": "tailwindcss",
+    ".dev.vars*": "dotenv"
+  },
+
+  "tailwindCSS.experimental.classRegex": [["cn\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"]],
+
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "files.trimFinalNewlines": true,
   "files.exclude": {
     "**/routeTree.gen.ts": true,
     "**/*.tsbuildinfo": true,
-    "**/.tanstack": true
-  },
-  "files.readonlyInclude": {
-    "**/routeTree.gen.ts": true,
-    "**/*.tsbuildinfo": true,
-    "**/.tanstack": true
-  },
-  "files.watcherExclude": {
-    "**/routeTree.gen.ts": true,
-    "**/*.tsbuildinfo": true,
-    "**/.tanstack": true
+    "**/.tanstack": true,
+    ".wrangler": true,
+    "worker-configuration.d.ts": true
   },
   "search.exclude": {
     "**/routeTree.gen.ts": true,
     "**/*.tsbuildinfo": true,
-    "**/.tanstack": true
-  },
-  "[markdown]": {
-    "editor.defaultFormatter": "yzhang.markdown-all-in-one",
-    "editor.formatOnSave": true
+    "**/.tanstack": true,
+    ".wrangler": true,
+    "worker-configuration.d.ts": true
   }
 }

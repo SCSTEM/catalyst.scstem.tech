@@ -1,0 +1,77 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "catalyst",
+  "compatibility_date": "2026-07-08",
+  "workers_dev": false,
+
+  "main": "./src/server/index.ts",
+  "compatibility_flags": ["nodejs_compat"],
+  "placement": {
+    "mode": "smart",
+  },
+
+  // Single Worker serves the SPA assets AND the API. Run the Worker first for
+  // /api/* (Slack events, BetterAuth OAuth callbacks, the Hono API) so those
+  // never get captured by the SPA fallback; everything else is a static asset.
+  "assets": {
+    "directory": "./dist/client",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+
+  "routes": [
+    {
+      "pattern": "catalyst.scstem.tech",
+      "custom_domain": true,
+    },
+  ],
+
+  "triggers": {
+    // Daily at 06:00 UTC: reconcile reactor identities, refresh emoji art,
+    // verify aggregate integrity, and (until Plan 03) refresh Slack roles.
+    "crons": ["0 6 * * *"],
+  },
+
+  "vars": {
+    "PRODUCTION": true,
+    "SLACK_TEAM_ID": "T01NLBYN9SS",
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "catalyst-db",
+      "database_id": "d2f4ce25-1b02-4e5e-9662-f925e871d0da",
+    },
+  ],
+
+  "env": {
+    "staging": {
+      "upload_source_maps": true,
+
+      "routes": [
+        {
+          "pattern": "staging.catalyst.scstem.tech",
+          "custom_domain": true,
+        },
+      ],
+
+      "triggers": {
+        "crons": ["0 22 * * *"],
+      },
+
+      "vars": {
+        "PRODUCTION": false,
+        "SLACK_TEAM_ID": "T01NLBYN9SS",
+      },
+
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "catalyst-db-staging",
+          "database_id": "b615c2e8-4a44-400b-b2c7-c34aa7292a21",
+        },
+      ],
+    },
+  },
+}

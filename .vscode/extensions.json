@@ -1,7 +1,10 @@
 {
   "recommendations": [
-    "yoavbls.pretty-ts-errors",
     "bradlc.vscode-tailwindcss",
-    "biomejs.biome"
+    "cloudflare.cloudflare-workers-bindings-extension",
+    "hverlin.mise-vscode",
+    "oxc.oxc-vscode",
+    "TypeScriptTeam.native-preview",
+    "yoavbls.pretty-ts-errors"
   ]
 }
