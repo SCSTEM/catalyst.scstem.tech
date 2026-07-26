@@ -30,7 +30,7 @@ function RootLayout() {
 
   useEffect(() => {
     return onSessionExpired(() => {
-      router.navigate({ to: "/login" });
+      void router.navigate({ to: "/login" });
     });
   }, [router]);
 

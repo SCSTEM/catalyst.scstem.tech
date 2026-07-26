@@ -12,6 +12,11 @@ set -uo pipefail
 file=$(jq -r '.tool_input.file_path // empty' 2>/dev/null)
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 
+# Remote/CI containers have pnpm but not the `pn` alias.
+if ! command -v pn >/dev/null 2>&1; then
+  pn() { pnpm "$@"; }
+fi
+
 case "$file" in
   *.ts | *.tsx | *.js | *.jsx) ;;
   *) exit 0 ;;

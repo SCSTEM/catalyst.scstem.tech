@@ -111,7 +111,7 @@ export const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (!c.get("user") || !c.get("person")) {
     return c.json({ error: "Unauthorized" }, 401);
   }
-  await next();
+  return next();
 };
 
 /** 403 unless the caller's effective role is in the allowed set. */
@@ -121,6 +121,6 @@ export function requireRole(...roles: Role[]): MiddlewareHandler<AppEnv> {
     if (!role || !roles.includes(role)) {
       return c.json({ error: "Forbidden" }, 403);
     }
-    await next();
+    return next();
   };
 }

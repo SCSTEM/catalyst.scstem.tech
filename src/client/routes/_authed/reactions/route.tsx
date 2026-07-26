@@ -72,7 +72,7 @@ function StatsRoute() {
   useLayoutEffect(() => {
     const el = tabsScrollRef.current;
     if (!el) {
-      return;
+      return undefined;
     }
 
     let maxFade = 2 * parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -135,7 +135,7 @@ function StatsRoute() {
           onValueChange={(value) => {
             const tab = tabs.find((t) => t.value === value);
             if (tab) {
-              navigate({ to: tab.to });
+              void navigate({ to: tab.to });
             }
           }}
           className="flex flex-col gap-4 md:gap-6"
@@ -206,7 +206,7 @@ function StatsRoute() {
                 <SelectGroup>
                   <SelectLabel>FRC Season</SelectLabel>
                   {seasons.map((season) => (
-                    <SelectItem key={season} value={season.toString()}>
+                    <SelectItem key={season} value={season}>
                       {season}
                     </SelectItem>
                   ))}

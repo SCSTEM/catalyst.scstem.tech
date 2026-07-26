@@ -75,7 +75,7 @@ function SortedTooltipContent(props: React.ComponentProps<typeof ChartTooltipCon
         if (bVal !== aVal) {
           return bVal - aVal;
         }
-        return String(a.name ?? "").localeCompare(String(b.name ?? ""));
+        return (a.name ?? "").localeCompare(b.name ?? "");
       })
     : undefined;
   return <ChartTooltipContent {...props} payload={sorted} />;
@@ -163,7 +163,7 @@ function EmojiTrendsChart() {
     <TrendChart
       title="Emoji Trends"
       description="Top emoji usage over time"
-      series={(data?.series ?? []) as TrendSeriesPoint[]}
+      series={data?.series ?? []}
       keys={data?.emojis ?? []}
       config={chartConfig}
       loading={isPending}
@@ -205,7 +205,7 @@ function UserTrendsChart() {
     <TrendChart
       title="Top Reactors"
       description="Most active reactors over time"
-      series={(data?.series ?? []) as TrendSeriesPoint[]}
+      series={data?.series ?? []}
       keys={userIds}
       config={chartConfig}
       loading={isPending}

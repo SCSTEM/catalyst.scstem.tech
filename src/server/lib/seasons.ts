@@ -18,7 +18,7 @@ export function seasonRange(season: number): { start: string; end: string } {
   };
 }
 
-export function seasonCondition(season: number): SQL<unknown> {
+export function seasonCondition(season: number): SQL {
   const { start, end } = seasonRange(season);
   // `and` only returns undefined when given zero clauses
   return and(gte(reactions.createdAt, start), lt(reactions.createdAt, end))!;

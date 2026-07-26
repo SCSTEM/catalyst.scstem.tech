@@ -89,11 +89,11 @@ export function CircuitField({
   useEffect(() => {
     const rawCanvas = canvasRef.current;
     if (!rawCanvas) {
-      return;
+      return undefined;
     }
     const rawCtx = rawCanvas.getContext("2d");
     if (!rawCtx) {
-      return;
+      return undefined;
     }
 
     // Capture as explicitly non-null typed constants so closure bodies see

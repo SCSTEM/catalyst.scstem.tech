@@ -194,7 +194,7 @@ export function useSetRoleOverride() {
       return fetchJson(res);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
     },
   });
 }
@@ -217,7 +217,7 @@ export function useSaveAdminSettings() {
       return fetchJson(res);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "settings"] });
     },
   });
 }

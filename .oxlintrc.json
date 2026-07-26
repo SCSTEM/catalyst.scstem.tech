@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react", "import", "unicorn", "oxc"],
+  "options": { "typeAware": true },
   "env": { "browser": true, "es2024": true },
   "categories": {
     "correctness": "error",
@@ -11,6 +12,8 @@
     "eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
     "typescript/no-explicit-any": "warn",
     "typescript/consistent-type-imports": "warn",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-unsafe-type-assertion": "off",
     "react/jsx-key": "error",
     "react/jsx-no-target-blank": "error",
     "react/no-children-prop": "error",
