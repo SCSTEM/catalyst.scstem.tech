@@ -31,7 +31,8 @@ const handler = {
     env: Env,
     ctx: ExecutionContext,
   ): Promise<void> {
-    // Daily maintenance (06:00 UTC): reconcile reactor identities from Slack,
+    // Daily maintenance (06:00 UTC in prod, 22:00 UTC in staging — see
+    // wrangler.jsonc `crons`): reconcile reactor identities from Slack,
     // refresh custom-emoji art, and verify aggregate integrity. Each job is
     // isolated so one failure never skips the rest. Role sync stays here until
     // Plan 03 replaces Slack-derived roles with manual assignment.
@@ -74,8 +75,9 @@ export default Sentry.withSentry(
     tracesSampleRate: 0.25,
     beforeSend(event) {
       if (event.request?.headers) {
-        delete event.request.headers.Authorization;
-        delete event.request.headers.Cookie;
+        // The SDK normalizes header names to lowercase.
+        delete event.request.headers.authorization;
+        delete event.request.headers.cookie;
       }
       return event;
     },

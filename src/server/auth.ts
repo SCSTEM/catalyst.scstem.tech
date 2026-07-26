@@ -1,13 +1,15 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { slack, type SlackProfile } from "better-auth/social-providers";
+import { slack } from "better-auth/social-providers";
 
 import { createDb } from "./db/client";
 import * as schema from "./db/schema";
 
-// wrangler.jsonc ships this literal until Carson fills in the real SC2
-// workspace id. Typed as `string` (not inferred as a literal) so the equality
-// check below still compiles once the real id replaces it.
+// Guard value for a fresh fork/environment whose wrangler.jsonc still carries
+// this literal instead of a real workspace id — `createAuth` refuses to serve
+// rather than accept Slack sign-ins from any workspace. Typed as `string`
+// (not inferred as a literal) so the equality check below compiles against
+// the configured id.
 const SLACK_TEAM_ID_PLACEHOLDER: string = "REPLACE_WITH_SC2_TEAM_ID";
 
 /**
@@ -38,6 +40,9 @@ export function createAuth(env?: Env, ctx?: { waitUntil: (promise: Promise<unkno
     basePath: "/api/auth",
     baseURL: env?.BETTER_AUTH_URL,
     secret: env?.BETTER_AUTH_SECRET,
+    // CLI schema generation runs env-less and never opens a connection (see
+    // docstring), so the placeholder binding is safe.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     database: drizzleAdapter(createDb(env?.DB ?? ({} as unknown as D1Database)), {
       provider: "sqlite",
       schema,
@@ -59,7 +64,7 @@ export function createAuth(env?: Env, ctx?: { waitUntil: (promise: Promise<unkno
           if (!info) {
             return null;
           }
-          const profile = info.data as SlackProfile;
+          const profile: Record<string, unknown> = info.data ?? {};
           if (env?.SLACK_TEAM_ID && profile["https://slack.com/team_id"] !== env.SLACK_TEAM_ID) {
             return null;
           }

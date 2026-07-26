@@ -1,4 +1,4 @@
-import { Avatar } from "@client/components/Avatar";
+import { Avatar } from "@client/components/ui/Avatar";
 import { Button } from "@client/components/ui/primitives/button";
 import { useMe } from "@client/hooks/queries";
 import { useTheme } from "@client/hooks/useTheme";
@@ -69,7 +69,7 @@ function SidebarNav({ role, onNavigate }: SidebarNavProps) {
           return (
             <span
               key={item.label}
-              className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm opacity-40"
+              className="rounded-base flex cursor-not-allowed items-center gap-3 px-3 py-2 text-sm opacity-40"
             >
               {item.icon}
               <span>{item.label}</span>
@@ -84,7 +84,7 @@ function SidebarNav({ role, onNavigate }: SidebarNavProps) {
             to={item.to}
             onClick={onNavigate}
             className={cn(
-              "relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+              "rounded-base relative flex items-center gap-3 px-3 py-2 text-sm transition-colors",
               isActive
                 ? "bg-surface-2 text-foreground font-medium"
                 : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
@@ -193,7 +193,7 @@ export function AppShell({ children }: AppShellProps) {
           </Link>
           <button
             onClick={() => setDrawerOpen(true)}
-            className="text-foreground rounded-lg p-1"
+            className="text-foreground rounded-base p-1"
             aria-label="Open navigation"
           >
             <Menu className="size-5" />
@@ -212,7 +212,7 @@ export function AppShell({ children }: AppShellProps) {
           <div className="bg-overlay fixed inset-0 z-40" onClick={closeDrawer} />
           <div
             data-mood="calm"
-            className="bg-surface fixed top-0 left-0 z-50 flex h-full w-64 flex-col p-4 shadow-xl"
+            className="bg-surface shadow-shadow fixed top-0 left-0 z-50 flex h-full w-64 flex-col p-4"
           >
             <div className="mb-6 flex items-center justify-between">
               <Link

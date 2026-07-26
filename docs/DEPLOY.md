@@ -18,8 +18,9 @@ mise run deploy prod     # Production (asks for y/N confirmation)
 
 One parameterized task. It runs, in order:
 
-1. **Verify + build** — `mise run verify` (`tsc --noEmit` + oxlint + oxfmt
-   `--check`), then `vite build` (SPA bundle in `dist/client` + the Worker).
+1. **Verify + build** — `mise run verify` (`oxlint --type-check`: lint + full
+   TS diagnostics, plus oxfmt `--check`), then `vite build` (SPA bundle in
+   `dist/client` + the Worker).
    Building first means a broken build never leaves the remote schema ahead of
    the deployed code.
 2. **Migrate** — applies D1 migrations to the target remote database.
@@ -46,17 +47,6 @@ mise run generate:db          # drizzle-kit generate → migrations/
 ```
 
 Schema changes are **additive** — never hand-edit or wipe files in `migrations/`.
-
-### Backfill historical Slack data
-
-```bash
-mise run backfill           # Local (default)
-mise run backfill staging   # Staging
-mise run backfill prod      # Production (asks for confirmation)
-```
-
-Requires `SLACK_BOT_TOKEN`. The task pages through channel history with
-automatic retries and applies the resulting SQL to the target D1.
 
 ### Safety guardrails
 

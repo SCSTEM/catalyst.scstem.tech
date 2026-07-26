@@ -1,3 +1,4 @@
+import type { Period } from "@shared/schemas";
 import { and, count, desc, inArray, sql } from "drizzle-orm";
 
 import type { DB } from "../db/client";
@@ -7,13 +8,13 @@ import { seasonCondition } from "./seasons";
 /** A `reactions` column the stats helpers can group by. */
 type GroupColumn = typeof reactions.emoji | typeof reactions.userId;
 
+// `satisfies` keeps this exhaustive: adding a value to PERIODS without a
+// bucket expression here fails to typecheck.
 const bucketExpr = {
   day: sql<string>`strftime('%Y-%m-%d', created_at)`,
   week: sql<string>`strftime('%Y-%W', created_at)`,
   month: sql<string>`strftime('%Y-%m', created_at)`,
-} as const;
-
-export type Period = keyof typeof bucketExpr;
+} as const satisfies Record<Period, unknown>;
 
 /** Top `limit` values of `groupCol` by reaction count within a season. */
 export function getTopReactionCounts(db: DB, groupCol: GroupColumn, season: number, limit: number) {

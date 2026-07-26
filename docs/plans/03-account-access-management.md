@@ -128,7 +128,7 @@ Keep the `requireRole("lead_mentor")` guard. Endpoints:
   - `GET /api/admin/status` → `{ counts: { reactions, users, visibleMembers }, lastReconcileAt,
 lastBackfill?: {...} }` for the ops panel.
   - `POST /api/admin/backfill` (body `{ channelId, since }`) → trigger `BackfillChannelWorkflow`
-    (mirror the `/backfill` slash command in `src/server/slack.ts`). Returns a started/queued ack.
+    (mirror the `/backfill` slash command in `src/server/slack/app.ts`). Returns a started/queued ack.
   - `POST /api/admin/emoji-refresh` → call `refreshEmojiImages` (the helper from Plan 02).
 
 > Note: a "force role sync" op is intentionally **not** built — roles are manual now, so there's

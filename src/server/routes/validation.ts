@@ -1,3 +1,4 @@
+import { PERIODS } from "@shared/schemas";
 import { getCurrentSeason } from "@shared/utils";
 import { z } from "zod";
 
@@ -5,8 +6,8 @@ function makeLimitField(min = 1, max = 200, fallback = 50) {
   return z
     .string()
     .transform((val) => Number(val))
-    .refine((val) => val >= min && val <= max, {
-      message: `Limit must be between ${min} and ${max}`,
+    .refine((val) => Number.isInteger(val) && val >= min && val <= max, {
+      message: `Limit must be an integer between ${min} and ${max}`,
     })
     .optional()
     .default(fallback);
@@ -23,9 +24,12 @@ const seasonField = z
   .optional()
   .default(() => getCurrentSeason());
 
-const periodField = z.enum(["day", "week", "month"]).optional().default("week");
+const periodField = z.enum(PERIODS).optional().default("week");
 
-export const MAX_BATCH_IDS = 100;
+// D1 caps a statement at 100 bound parameters; 90 ids leaves headroom for the
+// season/limit params bound alongside them (matches the client's DataLoader
+// maxBatchSize).
+export const MAX_BATCH_IDS = 90;
 
 const idsField = z
   .string()
@@ -40,10 +44,6 @@ const idsField = z
   .refine((ids) => ids.length >= 1 && ids.length <= MAX_BATCH_IDS, {
     message: `Provide 1 to ${MAX_BATCH_IDS} ids`,
   });
-
-export const limitQuery = z.object({ limit: limitField });
-
-export const seasonQuery = z.object({ season: seasonField });
 
 export const limitSeasonQuery = z.object({
   limit: limitField,

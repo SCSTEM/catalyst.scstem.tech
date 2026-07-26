@@ -1,10 +1,9 @@
 import { apiClient, fetchJson } from "@client/lib/api";
+import type { ChartInterval } from "@client/lib/utils";
 import type { Role, SettingsInput } from "@shared/schemas";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import DataLoader from "dataloader";
 import type { InferResponseType } from "hono/client";
-
-export type Interval = "day" | "week" | "month";
 
 export function useEmojiRankings(season: number) {
   const seasonParam = season.toString();
@@ -60,7 +59,7 @@ export function useUserEmojis(userId: string, season: number) {
   });
 }
 
-export function useEmojiTrends(season: number, interval: Interval) {
+export function useEmojiTrends(season: number, interval: ChartInterval) {
   const seasonParam = season.toString();
   return useQuery({
     queryKey: ["stats", "analytics", "emoji-trends", season, interval],
@@ -73,7 +72,7 @@ export function useEmojiTrends(season: number, interval: Interval) {
   });
 }
 
-export function useUserTrends(season: number, interval: Interval) {
+export function useUserTrends(season: number, interval: ChartInterval) {
   const seasonParam = season.toString();
   return useQuery({
     queryKey: ["stats", "analytics", "user-trends", season, interval],
@@ -89,7 +88,7 @@ export function useUserTrends(season: number, interval: Interval) {
 export function useCategoryData(season: number) {
   const seasonParam = season.toString();
   return useQuery({
-    queryKey: ["stats", "rankings", "categories", season],
+    queryKey: ["stats", "rankings", "emojis", season, { limit: 200 }],
     queryFn: async () => {
       const res = await apiClient.api.rankings.emojis.$get({
         query: { limit: "200", season: seasonParam },
@@ -124,7 +123,8 @@ const profileLoader = new DataLoader<string, EmojiProfile>(
     return ids.map((id) => byId[id] ?? new Error(`No profile for emoji "${id}"`));
   },
   // DataLoader only coalesces same-tick loads; TanStack Query owns caching.
-  { cache: false },
+  // maxBatchSize keeps a full batch under D1's 100-bound-parameter cap.
+  { cache: false, maxBatchSize: 90 },
 );
 
 export function useEmojiProfile(id: string) {
@@ -194,7 +194,8 @@ export function useSetRoleOverride() {
       return fetchJson(res);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      void queryClient.invalidateQueries({ queryKey: ["me"] });
     },
   });
 }
@@ -217,7 +218,7 @@ export function useSaveAdminSettings() {
       return fetchJson(res);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "settings"] });
     },
   });
 }

@@ -16,9 +16,17 @@ const TERRAIN_LENGTH = 4;
 const SCROLL_SPEED = 0.1;
 
 function Terrain() {
-  const gridMap = useMemo(createGridTexture, []);
-  const dispMap = useMemo(createDisplacementTexture, []);
-  const metalMap = useMemo(createMetalnessTexture, []);
+  const gridMap = useMemo(() => createGridTexture(), []);
+  const dispMap = useMemo(() => createDisplacementTexture(), []);
+  const metalMap = useMemo(() => createMetalnessTexture(), []);
+
+  useEffect(() => {
+    return () => {
+      gridMap.dispose();
+      dispMap.dispose();
+      metalMap.dispose();
+    };
+  }, [gridMap, dispMap, metalMap]);
 
   const plane1 = useRef<Mesh>(null);
   const plane2 = useRef<Mesh>(null);
@@ -71,7 +79,12 @@ function Terrain() {
 }
 
 function Sun() {
-  const sunMap = useMemo(createSunTexture, []);
+  const sunMap = useMemo(() => createSunTexture(), []);
+  useEffect(() => {
+    return () => {
+      sunMap.dispose();
+    };
+  }, [sunMap]);
   return (
     <mesh position={[0, 0.45, -1.5]}>
       <circleGeometry args={[0.55, 64]} />

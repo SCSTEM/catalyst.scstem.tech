@@ -92,10 +92,35 @@ shared temperature makes the two themes read as one system and ties to SC2's sla
 `--parrot` (the existing hot-pink, `oklch(82% 0.26 340)`) survives as a **leaderboard-only
 easter egg** — the parrots page and party moments. It is never used in operations UI.
 
-> **oklch note:** the existing tokens are authored in `oklch()`. Keep that. The hexes above
-> are the canonical targets; express them as the nearest oklch in `index.css` (the current
-> `--main` is already SC2 yellow). Accuracy of the _role mapping_ matters more than the color
-> space.
+> **Color-space note:** tokens are authored in plain hex in `index.css`, and that's fine —
+> the hexes above are the canonical values. `oklch()` is optional (only `--parrot` uses it
+> today); convert if a future tweak wants perceptual math. Accuracy of the _role mapping_
+> matters more than the color space.
+
+### Token → utility names
+
+The `@theme inline` bridge renames a few things (shadcn heritage). Quick map so authors
+don't have to read `index.css`:
+
+| DESIGN token   | Tailwind utility                                     |
+| -------------- | ---------------------------------------------------- |
+| `--brand`      | `bg-main` / `text-main`                              |
+| `--brand-ink`  | `text-main-foreground`                               |
+| `--brand-press`| `bg-brand-press` (hover/active fill)                 |
+| `--brand-text` | `text-brand-text`                                    |
+| `--canvas`     | `bg-background`                                      |
+| `--surface`    | `bg-surface` · `--surface-2` → `bg-surface-2`        |
+| `--ink`        | `text-foreground` · muted → `text-muted-foreground` · subtle → `text-ink-subtle` |
+| `--hairline`   | `border-hairline`                                    |
+| `--edge-color` | `border-border` (mood-aware; width via `border-[length:var(--edge-width)]`) |
+| semantic       | `*-info` / `*-warn` / `*-success` / `*-danger`       |
+| `--shadow`     | `shadow-shadow` · `--radius-mood` → `rounded-base`   |
+| `--node` / `--trace` | `*-node` / `*-trace`                           |
+| `--display-font` | `font-display`                                     |
+
+Two legacy aliases exist in the CSS and are kept for now: `--color-muted` duplicates
+`--color-surface-2`, and `text-destructive` duplicates `text-danger` (**canonical: danger**).
+Don't add new usages of the aliases.
 
 ---
 
@@ -112,12 +137,18 @@ multipliers and re-skin automatically.
 | `--radius-base`                | `6px`                                                                                             | `10px`               |
 | `--shadow` (→ `shadow-shadow`) | `var(--shadow-hard)` offset `4px 4px 0 0`                                                         | `var(--shadow-soft)` |
 | `--display-font`               | `"Space Grotesk"`                                                                                 | `"Sora"`             |
-| density (`--pad`, `--row-gap`) | generous                                                                                          | compact              |
+| `--press-offset`               | `4px`                                                                                             | `0px`                |
+| `--pad` / `--row-gap` (density)| generous — `1.25rem` / `0.75rem`                                                                  | compact — `0.75rem` / `0.375rem` |
 
 - **Loud** = leaderboard / hero / login. Neobrutalist: thick ink borders, hard offset
   shadow, Space Grotesk display, big tabular numbers, chunky yellow buttons.
 - **Calm** = operations (Members, Admin, Attendance). Hairline borders, soft elevation, Sora
   throughout, denser rows, blue for info.
+- **`--press-offset`** drives the neobrutalist press: the `boxShadowX/Y` spacing tokens point
+  at it, so loud buttons translate `4px` into their shadow on hover/active while calm buttons
+  don't move (`0px`). Shadow removal on press is gated with the `loud:` variant
+  (`@custom-variant loud ([data-mood="loud"] &)`) — calm keeps its soft shadow and responds
+  via the `--brand-press` fill instead.
 
 > **Dark-mode loud caveat:** hard offset shadows read weakly on dark grounds, so loud in dark
 > mode leans on a **2px `--loud-edge` border + display type + brand fills**, with an _opaque_
@@ -157,6 +188,11 @@ loud mood (loud headings = Space Grotesk; calm headings = Sora).
 **Type scale** (rem): label `0.72` (uppercase, `0.1em` tracking) · small `0.84` · body `1` ·
 h3 `1.15` · h2 `1.6` · display `clamp(2.4, 6vw, 4)`. Weights: body `400/500`, heading `700`.
 Headings get `text-wrap: balance`; body stays near 65ch.
+
+The scale is tokenized in `@theme` (`--text-label/small/h3/h2/display` → `text-label`,
+`text-small`, `text-h3`, `text-h2`, `text-display` utilities). The full label style
+(size + uppercase + `0.1em` tracking) is the `label` utility. `font-display` sets the
+display face and flips with mood (Space Grotesk in loud, Sora in calm).
 
 ---
 

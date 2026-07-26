@@ -6,13 +6,14 @@ import { reactions } from "../db/schema";
 /** Maximum reactions a user can add within the window before being rate-limited. */
 export const BUZZKILL_THRESHOLD = 10;
 
-/** Size of the sliding window in seconds. */
 export const BUZZKILL_WINDOW_SECONDS = 60;
 
 /**
  * Check if a user has exceeded the reaction rate limit in a channel.
  * Returns true if the user has added >= BUZZKILL_THRESHOLD reactions
  * within the last BUZZKILL_WINDOW_SECONDS seconds in this channel.
+ * Soft limit: the check and the caller's insert are separate statements, so
+ * concurrent event deliveries can briefly exceed the threshold.
  */
 export async function isRateLimited(db: DB, userId: string, channelId: string): Promise<boolean> {
   // strftime normalizes both `created_at` formats on disk:

@@ -45,11 +45,14 @@ depends = "verify"
 run = "pn run build"
 
 [tasks.typecheck]
-description = "Type-check the whole project (app + scripts)"
+description = "Type-check + lint via oxlint --type-check (tsgolint; covers app + scripts)"
+# generate:types first so a fresh clone has worker-configuration.d.ts
+# (wrangler types is fast and works offline).
+depends = ["generate:types"]
 run = "pn run typecheck"
 
 [tasks.lint]
-description = "Lint with oxlint"
+description = "Lint with oxlint (type-aware rules, no full type-check)"
 run = "pn run lint"
 
 [tasks.fmt]
@@ -62,7 +65,8 @@ run = "pn run fmt:check"
 
 [tasks.verify]
 description = "Run all quality checks"
-depends = ["typecheck", "lint", "fmt:check"]
+# typecheck subsumes lint (same oxlint run plus TS diagnostics).
+depends = ["typecheck", "fmt:check"]
 
 [tasks."db:migrate:local"]
 description = "Apply D1 migrations to the local dev database"

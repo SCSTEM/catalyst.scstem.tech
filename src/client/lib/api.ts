@@ -63,5 +63,7 @@ export async function fetchJson<R extends JsonResponse>(response: R): Promise<Su
     }
     throw new ApiError(response.status);
   }
+  // hono's client types guarantee the ok-branch body shape (see SuccessPayload).
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   return response.json() as Promise<SuccessPayload<R>>;
 }

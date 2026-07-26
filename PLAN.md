@@ -3,7 +3,7 @@
 This file describes the implementation plan and current state of the codebase. Mostly to be used by AI agents.
 
 > **Scope at a glance — what's live vs. planned.** Catalyst is built incrementally. The table
-> below is the honest state of things so this README never over-promises.
+> below is the honest state of things so this plan never over-promises.
 
 | Area                                                                         | Status                                |
 | ---------------------------------------------------------------------------- | ------------------------------------- |

@@ -11,7 +11,8 @@
  *   SLACK_BOT_TOKEN  — required
  */
 
-const MAX_RETRIES = 5;
+import { slackApi } from "../src/server/slack/api";
+
 const SQL_BATCH_SIZE = 500;
 
 const SLACK_TOKEN = process.env.SLACK_BOT_TOKEN;
@@ -32,49 +33,12 @@ function chunks<T>(arr: T[], size: number): T[][] {
   return result;
 }
 
-function sleep(ms: number) {
-  return new Promise((r) => setTimeout(r, ms));
-}
-
-async function slackApi<T>(method: string, params: Record<string, string> = {}): Promise<T> {
-  const url = new URL(`https://slack.com/api/${method}`);
-  for (const [k, v] of Object.entries(params)) {
-    url.searchParams.set(k, v);
-  }
-
-  for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${SLACK_TOKEN}` },
-    });
-
-    if (res.status === 429) {
-      const retryAfter = Number(res.headers.get("Retry-After") ?? "5");
-      console.error(
-        `  Rate limited on ${method}, retrying in ${retryAfter}s (attempt ${attempt + 1}/${MAX_RETRIES})`,
-      );
-      await sleep(retryAfter * 1000);
-      continue;
-    }
-
-    if (!res.ok) {
-      throw new Error(`Slack API ${method} HTTP ${res.status}`);
-    }
-    const data = (await res.json()) as T & { ok: boolean; error?: string };
-    if (!data.ok) {
-      throw new Error(`Slack API ${method}: ${data.error}`);
-    }
-    return data;
-  }
-
-  throw new Error(`Slack API ${method}: rate limited after ${MAX_RETRIES} retries`);
-}
-
 console.error("Fetching custom emoji list...");
 
 type EmojiRow = { name: string; imageUrl: string };
 const emojiRows: EmojiRow[] = [];
 
-const res = await slackApi<{ emoji: Record<string, string> }>("emoji.list");
+const res = await slackApi<{ emoji: Record<string, string> }>(SLACK_TOKEN, "emoji.list");
 for (const [name, url] of Object.entries(res.emoji)) {
   if (url.startsWith("alias:")) {
     continue;

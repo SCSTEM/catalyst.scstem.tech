@@ -50,7 +50,7 @@ function ChartContainer({
         data-slot="chart"
         data-chart={chartId}
         className={cn(
-          "[&_.recharts-cartesian-axis-tick_text]:fill-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-(--axis-line) [&_.recharts-curve.recharts-tooltip-cursor]:stroke-(--axis-line) [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-white [&_.recharts-reference-line_[stroke='#ccc']]:stroke-white flex aspect-video justify-center text-xs [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-border [&_.recharts-surface]:outline-hidden",
+          "[&_.recharts-cartesian-axis-tick_text]:fill-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-(--axis-line) [&_.recharts-curve.recharts-tooltip-cursor]:stroke-(--axis-line) [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-(--axis-line) [&_.recharts-reference-line_[stroke='#ccc']]:stroke-(--axis-line) flex aspect-video justify-center text-xs [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-border [&_.recharts-surface]:outline-hidden",
           "[&_.recharts-layer_path]:[fill-opacity:1] [&_.recharts-layer_path]:stroke-2 [&_.recharts-layer_path]:[stroke:var(--color-border)]",
           className,
         )}
@@ -151,9 +151,7 @@ function ChartTooltipContent({
     const key = `${labelKey || item?.dataKey || item?.name || "value"}`;
     const itemConfig = getPayloadConfigFromPayload(config, item, key);
     const value =
-      !labelKey && typeof label === "string"
-        ? config[label as keyof typeof config]?.label || label
-        : itemConfig?.label;
+      !labelKey && typeof label === "string" ? config[label]?.label || label : itemConfig?.label;
 
     if (labelFormatter) {
       return (
@@ -177,7 +175,7 @@ function ChartTooltipContent({
   return (
     <div
       className={cn(
-        "border-border bg-surface grid min-w-32 items-start gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs shadow-xl",
+        "border-border bg-surface rounded-base shadow-shadow grid min-w-32 items-start gap-1.5 border px-2.5 py-1.5 text-xs",
         className,
       )}
     >
@@ -208,7 +206,8 @@ function ChartTooltipContent({
                         className={cn("shrink-0 rounded-xs bg-(--color-bg)", {
                           "size-2.5 border border-border": indicator === "dot",
                           "w-1": indicator === "line",
-                          "w-0 border-[1.5px] border-dashed bg-transparent": indicator === "dashed",
+                          "w-0 border-[length:var(--edge-width)] border-dashed bg-transparent":
+                            indicator === "dashed",
                           "my-0.5": nestLabel && indicator === "dashed",
                         })}
                         style={
@@ -325,16 +324,16 @@ function getPayloadConfigFromPayload(config: ChartConfig, payload: unknown, key:
   let configLabelKey: string = key;
 
   if (key in payload && typeof payload[key as keyof typeof payload] === "string") {
-    configLabelKey = payload[key as keyof typeof payload] as string;
+    configLabelKey = payload[key as keyof typeof payload];
   } else if (
     payloadPayload &&
     key in payloadPayload &&
     typeof payloadPayload[key as keyof typeof payloadPayload] === "string"
   ) {
-    configLabelKey = payloadPayload[key as keyof typeof payloadPayload] as string;
+    configLabelKey = payloadPayload[key as keyof typeof payloadPayload];
   }
 
-  return configLabelKey in config ? config[configLabelKey] : config[key as keyof typeof config];
+  return configLabelKey in config ? config[configLabelKey] : config[key];
 }
 
 export {

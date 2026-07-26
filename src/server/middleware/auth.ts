@@ -93,7 +93,7 @@ export const withContext: MiddlewareHandler<AppEnv> = async (c, next) => {
   );
 
   // First login (no derived role yet): refresh this user's role in the
-  // background so it's correct on the next request. The hourly cron reconciles
+  // background so it's correct on the next request. The daily cron reconciles
   // everyone else.
   if (person && person.slackRole === null) {
     c.executionCtx.waitUntil(
@@ -111,7 +111,7 @@ export const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (!c.get("user") || !c.get("person")) {
     return c.json({ error: "Unauthorized" }, 401);
   }
-  await next();
+  return next();
 };
 
 /** 403 unless the caller's effective role is in the allowed set. */
@@ -121,6 +121,6 @@ export function requireRole(...roles: Role[]): MiddlewareHandler<AppEnv> {
     if (!role || !roles.includes(role)) {
       return c.json({ error: "Forbidden" }, 403);
     }
-    await next();
+    return next();
   };
 }

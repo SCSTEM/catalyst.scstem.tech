@@ -1,7 +1,7 @@
-import { Avatar } from "@client/components/Avatar";
 import { DetailView } from "@client/components/stats/DetailView";
 import { Emoji } from "@client/components/stats/Emoji";
 import { LeaderboardRow } from "@client/components/stats/LeaderboardRow";
+import { Avatar } from "@client/components/ui/Avatar";
 import { useUserEmojis } from "@client/hooks/queries";
 import { useStatsFilters } from "@client/hooks/useStatsFilter";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";

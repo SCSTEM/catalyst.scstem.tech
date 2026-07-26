@@ -11,7 +11,7 @@ export function StatsLayout({ children, title }: LayoutProps) {
       <div className="mx-auto max-w-2xl px-2 py-4 md:py-8">
         {title ? (
           <h1
-            className="text-main my-4 text-center text-2xl font-bold md:my-8 md:text-3xl"
+            className="text-brand-text font-display my-4 text-center text-2xl font-bold md:my-8 md:text-3xl"
             style={{ viewTransitionName: "page-title" }}
           >
             {title}

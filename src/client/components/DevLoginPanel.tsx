@@ -31,8 +31,15 @@ export default function DevLoginPanel({ redirectTo }: { redirectTo?: string }) {
         body: JSON.stringify({ role }),
       });
       if (!res.ok) {
-        const data = (await res.json().catch(() => null)) as { error?: string } | null;
-        setError(data?.error ?? `Sign-in failed (${res.status})`);
+        const data: unknown = await res.json().catch(() => null);
+        const message =
+          typeof data === "object" &&
+          data !== null &&
+          "error" in data &&
+          typeof data.error === "string"
+            ? data.error
+            : `Sign-in failed (${res.status})`;
+        setError(message);
         setPending(null);
         return;
       }
@@ -59,7 +66,7 @@ export default function DevLoginPanel({ redirectTo }: { redirectTo?: string }) {
           </Button>
         ))}
       </div>
-      {error ? <p className="text-destructive mt-2 text-sm">{error}</p> : null}
+      {error ? <p className="text-danger mt-2 text-sm">{error}</p> : null}
     </div>
   );
 }

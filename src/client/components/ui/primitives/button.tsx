@@ -9,12 +9,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "text-main-foreground bg-main border-[length:var(--edge-width)] border-border shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none",
-        noShadow: "text-main-foreground bg-main border-[length:var(--edge-width)] border-border",
+          "text-main-foreground bg-main border-[length:var(--edge-width)] border-border shadow-shadow hover:bg-brand-press active:bg-brand-press hover:translate-x-boxShadowX hover:translate-y-boxShadowY loud:hover:shadow-none",
+        noShadow:
+          "text-main-foreground bg-main border-[length:var(--edge-width)] border-border hover:bg-brand-press active:bg-brand-press",
         neutral:
-          "bg-surface-2 text-foreground border-[length:var(--edge-width)] border-border shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none",
+          "bg-surface-2 text-foreground border-[length:var(--edge-width)] border-border shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY loud:hover:shadow-none",
         reverse:
-          "text-main-foreground bg-main border-[length:var(--edge-width)] border-border hover:translate-x-reverseBoxShadowX hover:translate-y-reverseBoxShadowY hover:shadow-shadow",
+          "text-main-foreground bg-main border-[length:var(--edge-width)] border-border hover:bg-brand-press active:bg-brand-press hover:translate-x-reverseBoxShadowX hover:translate-y-reverseBoxShadowY loud:hover:shadow-shadow",
       },
       size: {
         default: "h-10 px-4 py-2",

@@ -3,11 +3,28 @@
 @import "./fonts.css";
 @import "./viewTransitions.css";
 
+/* Mood variant: `loud:` utilities apply inside a [data-mood="loud"] subtree */
+@custom-variant loud ([data-mood="loud"] &);
+
+/* Hide scrollbars while keeping the element scrollable */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* DESIGN §5 label style: label size, uppercase, 0.1em tracking */
+@utility label {
+  font-size: var(--text-label);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
 /* ─── Semantic palette – dark (default) ─────────────────────────────── */
 :root {
   --font-sans: "Sora", sans-serif;
   --font-mono: "Inconsolata", monospace;
-  --font-display: "Space Grotesk", "Sora", sans-serif;
 
   /* canvas / surface */
   --canvas: #16181c;
@@ -51,6 +68,9 @@
   --radius-mood: 10px;
   --shadow: var(--shadow-soft);
   --display-font: "Sora", sans-serif;
+  --press-offset: 0px;
+  --pad: 0.75rem;
+  --row-gap: 0.375rem;
 
   /* misc */
   --overlay: oklch(0% 0 0 / 0.8);
@@ -110,6 +130,9 @@ html[data-theme="light"] {
   --radius-mood: 6px;
   --shadow: 4px 4px 0 0 var(--shadow-hard);
   --display-font: "Space Grotesk", "Sora", sans-serif;
+  --press-offset: 4px;
+  --pad: 1.25rem;
+  --row-gap: 0.75rem;
 }
 
 [data-mood="calm"] {
@@ -118,6 +141,9 @@ html[data-theme="light"] {
   --radius-mood: 10px;
   --shadow: var(--shadow-soft);
   --display-font: "Sora", sans-serif;
+  --press-offset: 0px;
+  --pad: 0.75rem;
+  --row-gap: 0.375rem;
 }
 
 /* ─── Tailwind bridge ────────────────────────────────────────────────── */
@@ -135,6 +161,7 @@ html[data-theme="light"] {
   --color-main: var(--brand);
   --color-main-foreground: var(--brand-ink);
   --color-brand-text: var(--brand-text);
+  --color-brand-press: var(--brand-press);
 
   --color-info: var(--info);
   --color-warn: var(--warn);
@@ -164,15 +191,25 @@ html[data-theme="light"] {
   --color-chart-10: var(--chart-10);
 
   /* shadow, spacing, type */
-  --spacing-boxShadowX: 4px;
-  --spacing-boxShadowY: 4px;
-  --spacing-reverseBoxShadowX: -4px;
-  --spacing-reverseBoxShadowY: -4px;
+  /* press offset follows mood: 4px in loud, 0 in calm (see --press-offset) */
+  --spacing-boxShadowX: var(--press-offset);
+  --spacing-boxShadowY: var(--press-offset);
+  --spacing-reverseBoxShadowX: calc(-1 * var(--press-offset));
+  --spacing-reverseBoxShadowY: calc(-1 * var(--press-offset));
   --shadow-shadow: var(--shadow);
   /* var() reference (not a literal) so [data-mood] radius overrides apply at runtime */
   --radius-base: var(--radius-mood);
   --font-weight-base: 500;
   --font-weight-heading: 700;
+  /* display face flips with mood (Space Grotesk in loud, Sora in calm) */
+  --font-display: var(--display-font);
+
+  /* type scale (DESIGN §5) */
+  --text-label: 0.72rem;
+  --text-small: 0.84rem;
+  --text-h3: 1.15rem;
+  --text-h2: 1.6rem;
+  --text-display: clamp(2.4rem, 6vw, 4rem);
 }
 
 @layer base {

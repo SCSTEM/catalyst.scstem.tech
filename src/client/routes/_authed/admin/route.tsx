@@ -1,5 +1,5 @@
-import { Avatar } from "@client/components/Avatar";
 import { StatsLayout } from "@client/components/layouts/StatsLayout";
+import { Avatar } from "@client/components/ui/Avatar";
 import { Button } from "@client/components/ui/primitives/button";
 import { Card } from "@client/components/ui/primitives/card";
 import {
@@ -17,6 +17,7 @@ import {
   useSaveAdminSettings,
   useSetRoleOverride,
 } from "@client/hooks/queries";
+import { isOneOf } from "@client/lib/utils";
 import { ROLES, type Role } from "@shared/schemas";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
@@ -101,7 +102,13 @@ function UserRow({
       </div>
       <Select
         value={value}
-        onValueChange={(next) => onChange(next === NO_OVERRIDE ? null : (next as Role))}
+        onValueChange={(next) => {
+          if (next === NO_OVERRIDE) {
+            onChange(null);
+          } else if (isOneOf(ROLES, next)) {
+            onChange(next);
+          }
+        }}
       >
         <SelectTrigger className="w-44 shrink-0">
           <SelectValue />
@@ -130,7 +137,14 @@ function SettingsForm() {
     return <p className="text-danger text-center">{error.message}</p>;
   }
 
-  return <SettingsFields settings={settings} onSave={saveSettings.mutate} />;
+  // Re-key so a background refetch (e.g. another admin saved) reseeds the form.
+  return (
+    <SettingsFields
+      key={JSON.stringify(settings)}
+      settings={settings}
+      onSave={saveSettings.mutate}
+    />
+  );
 }
 
 type SettingsValues = {

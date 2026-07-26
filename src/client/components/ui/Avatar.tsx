@@ -26,9 +26,22 @@ export function Avatar({ url, name, size = 28 }: AvatarProps) {
 
   return (
     <div
-      className={cn("flex items-center justify-center rounded-full bg-muted text-xs", sizeClass)}
+      className={cn(
+        "rounded-base from-main to-warn text-main-foreground flex items-center justify-center bg-linear-to-br text-xs font-bold",
+        sizeClass,
+      )}
+      aria-hidden
     >
-      ?
+      {initials(name)}
     </div>
   );
+}
+
+function initials(name: string | null | undefined): string {
+  if (!name) {
+    return "?";
+  }
+  const parts = name.trim().split(/\s+/).slice(0, 2);
+  const letters = parts.map((part) => part.charAt(0).toUpperCase()).join("");
+  return letters || "?";
 }

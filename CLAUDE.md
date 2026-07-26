@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**What Catalyst is:** a team-operations hub for South Central STEM Collective (SC2), grown from a Slack emoji-reaction leaderboard into a lightweight team "CRM" that _supplements_ Slack + Google Workspace. Scope, status, and roadmap live in `README.md`; the visual system in `DESIGN.md`; build-ready milestone plans in `docs/plans/`.
+**What Catalyst is:** a team-operations hub for South Central STEM Collective (SC2), grown from a Slack emoji-reaction leaderboard into a lightweight team "CRM" that _supplements_ Slack + Google Workspace. Scope, status, and roadmap live in `PLAN.md`; the visual system in `DESIGN.md`; build-ready milestone plans in `docs/plans/`.
 
 **Direction in flight (see `docs/plans/`):** roles are moving from Slack-channel-derived to **manually assigned in Catalyst** (Slack role-sync is being dropped); accounts gain separate **access** (sign-in) and **membership/visibility** flags; the UI is unifying under a **two-mood** design system + a shared nav shell. Where this file describes current behavior that a plan changes, the plan wins.
 
@@ -12,10 +12,10 @@ Single pnpm package. All commands run via [mise](https://mise.jdx.dev/) — run 
 
 ```bash
 # Verify changes (run before marking work done — the user runs the actual build)
-mise run typecheck       # tsc --noEmit
-mise run lint            # oxlint
+mise run typecheck       # oxlint --type-check (tsgolint: lint + full TS diagnostics, app + scripts)
+mise run lint            # oxlint (type-aware rules only, no TS diagnostics)
 mise run fmt             # oxfmt (write)   /   mise run fmt:check
-mise run verify          # typecheck + lint + fmt:check
+mise run verify          # typecheck + fmt:check (typecheck subsumes lint)
 
 # Development (single worker serving SPA assets + API on :5173)
 mise run dev             # applies local D1 migrations, then vite

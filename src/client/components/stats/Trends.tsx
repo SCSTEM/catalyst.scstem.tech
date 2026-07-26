@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@client/components/ui/
 import { useCategoryData, useEmojiTrends, useUserTrends } from "@client/hooks/queries";
 import { useStatsFilters } from "@client/hooks/useStatsFilter";
 import { categorizeEmojis } from "@client/lib/emojiCategories";
-import { type ChartInterval, capitalizeWord, chartIntervals } from "@client/lib/utils";
+import { CHART_PALETTE, capitalizeWord, chartIntervals, isOneOf } from "@client/lib/utils";
 import { useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { Area, AreaChart, CartesianGrid, Cell, Label, Pie, PieChart, XAxis, YAxis } from "recharts";
@@ -26,21 +26,17 @@ import { useMediaQuery } from "usehooks-ts";
 
 import { Emoji } from "./Emoji";
 
-const CHART_COLORS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-  "var(--chart-6)",
-  "var(--chart-7)",
-  "var(--chart-8)",
-];
-
 function ChartIntervalSelector() {
   const { chartInterval, setChartInterval } = useStatsFilters();
   return (
-    <Tabs value={chartInterval} onValueChange={(v) => setChartInterval(v as ChartInterval)}>
+    <Tabs
+      value={chartInterval}
+      onValueChange={(v) => {
+        if (isOneOf(chartIntervals, v)) {
+          setChartInterval(v);
+        }
+      }}
+    >
       <TabsList className="w-full">
         {chartIntervals.map((p) => (
           <TabsTrigger key={p} value={p} className="w-full">
@@ -75,7 +71,7 @@ function SortedTooltipContent(props: React.ComponentProps<typeof ChartTooltipCon
         if (bVal !== aVal) {
           return bVal - aVal;
         }
-        return String(a.name ?? "").localeCompare(String(b.name ?? ""));
+        return (a.name ?? "").localeCompare(b.name ?? "");
       })
     : undefined;
   return <ChartTooltipContent {...props} payload={sorted} />;
@@ -105,7 +101,7 @@ function TrendChart({
         {loading ? (
           <p className="text-muted-foreground py-12 text-center">Loading...</p>
         ) : error ? (
-          <p className="text-destructive py-12 text-center">{error}</p>
+          <p className="text-danger py-12 text-center">{error}</p>
         ) : series.length > 0 ? (
           <ChartContainer config={config} className="h-80 w-full md:h-87.5">
             <AreaChart data={series}>
@@ -119,9 +115,9 @@ function TrendChart({
                   key={key}
                   dataKey={key}
                   type="monotone"
-                  fill={CHART_COLORS[i % CHART_COLORS.length]}
+                  fill={CHART_PALETTE[i % CHART_PALETTE.length]}
                   fillOpacity={fillOpacity}
-                  stroke={CHART_COLORS[i % CHART_COLORS.length]}
+                  stroke={CHART_PALETTE[i % CHART_PALETTE.length]}
                   stackId={stacked ? "a" : undefined}
                 />
               ))}
@@ -153,7 +149,7 @@ function EmojiTrendsChart() {
             <Emoji name={emoji} size={14} />
           </span>
         ),
-        color: CHART_COLORS[i % CHART_COLORS.length],
+        color: CHART_PALETTE[i % CHART_PALETTE.length],
       };
     }
     return config;
@@ -163,7 +159,7 @@ function EmojiTrendsChart() {
     <TrendChart
       title="Emoji Trends"
       description="Top emoji usage over time"
-      series={(data?.series ?? []) as TrendSeriesPoint[]}
+      series={data?.series ?? []}
       keys={data?.emojis ?? []}
       config={chartConfig}
       loading={isPending}
@@ -195,7 +191,7 @@ function UserTrendsChart() {
             {user?.name || userId}
           </span>
         ),
-        color: CHART_COLORS[i % CHART_COLORS.length],
+        color: CHART_PALETTE[i % CHART_PALETTE.length],
       };
     }
     return config;
@@ -205,7 +201,7 @@ function UserTrendsChart() {
     <TrendChart
       title="Top Reactors"
       description="Most active reactors over time"
-      series={(data?.series ?? []) as TrendSeriesPoint[]}
+      series={data?.series ?? []}
       keys={userIds}
       config={chartConfig}
       loading={isPending}
@@ -285,7 +281,7 @@ function CategoryChart() {
         {isPending ? (
           <p className="text-muted-foreground py-12 text-center">Loading...</p>
         ) : error ? (
-          <p className="text-destructive py-12 text-center">{error.message}</p>
+          <p className="text-danger py-12 text-center">{error.message}</p>
         ) : categories.length > 0 ? (
           <ChartContainer config={chartConfig} className="mx-auto h-96 w-full md:h-87.5">
             <PieChart>
@@ -323,7 +319,10 @@ export function Trends() {
   const [tab, setTab] = useState<ChartTab>("emoji-trends");
 
   const handleChange = (nextValue: string) => {
-    const next = nextValue as ChartTab;
+    if (!isOneOf(CHART_TABS, nextValue)) {
+      return;
+    }
+    const next = nextValue;
     if (next === tab) {
       return;
     }
